@@ -31,6 +31,14 @@ de saída (0.8.0).
   tela pelo desenvolvedor). A janela vira o card e o DWM desenha canto e sombra;
   ver `janela-material.md`.
 
+## Bug visto ao refazer as screenshots
+
+- **O flyout da bandeja não pega a cor de destaque nem o idioma trocados na
+  janela principal.** Desligar "Usar a cor do Windows" ou trocar o idioma deixa
+  a troca rápida com a cor e o idioma antigos até o app reiniciar (visto na
+  0.9.1, 2026-11-29). É o mesmo caso da nota do `CLAUDE.md` sobre o flyout
+  suspenso: esses dois valores precisam recarregar no `flyout-opened`.
+
 ## Distribuição
 
 - Assinatura de código (certificado Authenticode), que tira o aviso do SmartScreen.

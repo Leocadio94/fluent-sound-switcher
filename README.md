@@ -22,7 +22,9 @@
 
 **[Features](#features) · [Install](#install) · [Usage](#usage) · [Privacy](#privacy) · [Roadmap](#roadmap) · [Build from source](#build-from-source)**
 
-<sub>[Website](https://leocadio.dev/en/fluent-sound-switcher/) · [Site em português](https://leocadio.dev/fluent-sound-switcher/)</sub>
+**English** · [Português (Brasil)](README.pt-BR.md)
+
+<sub>[Website](https://leocadio.dev/en/fluent-sound-switcher/)</sub>
 
 </div>
 
@@ -41,14 +43,14 @@ volume display and the mute indicator are drawn above fullscreen games.
 
 <table>
   <tr>
-    <td colspan="2"><img src="docs/screenshots/main.png" alt="Main window: outputs and inputs, the device in use with its volume slider, favorites starred and sleeping headsets marked Disconnected" width="820"></td>
+    <td colspan="2"><img src="docs/screenshots/en/main.png" alt="Main window over a colorful wallpaper, with the Acrylic background: outputs and inputs, the device in use highlighted with its volume slider, favorites starred" width="820"></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/settings.png" alt="Settings, General tab: language, theme, title bar, accent color, start with Windows" width="400"></td>
-    <td><img src="docs/screenshots/hotkeys.png" alt="Settings, Hotkeys tab: rebindable shortcuts for cycling devices, mute and volume" width="400"></td>
+    <td><img src="docs/screenshots/en/settings.png" alt="Settings, General tab: language, theme, title bar, window material" width="400"></td>
+    <td><img src="docs/screenshots/en/hotkeys.png" alt="Settings, Shortcuts tab: rebindable keyboard shortcuts for cycling devices, mute and volume" width="400"></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/screenshots/mini-menu.png" alt="Tray quick-switch: favorite outputs and inputs and the mic mute button" width="300"><br><sub>Left-click the tray icon for the quick switch.</sub></td>
+    <td colspan="2" align="center"><img src="docs/screenshots/en/mini-menu.png" alt="Tray quick switch with an Acrylic background: favorite outputs and inputs, the mic mute button and the keyboard hints" width="300"><br><sub>Left-click the tray icon for the quick switch.</sub></td>
   </tr>
 </table>
 
@@ -133,7 +135,7 @@ Each release has a `SHA256SUMS.txt`. To check a download:
 
 ### Hotkeys
 
-Defaults, all changeable in Settings → Hotkeys:
+Defaults, all changeable in Settings → Shortcuts:
 
 | Action             | Shortcut       |
 | ------------------ | -------------- |
@@ -150,12 +152,12 @@ The volume actions start unbound. You can give them the media keys (`VolumeUp`,
 `VolumeDown`, `VolumeMute`), but while the app runs Windows no longer sees those
 keys, so that choice is left to you.
 
-If another app already owns a shortcut, Windows refuses it, and the Hotkeys tab
+If another app already owns a shortcut, Windows refuses it, and the Shortcuts tab
 lists the ones that did not register.
 
 ### Gamepad
 
-Turn it on in Settings → Hotkeys → Gamepad. Hold **LB + RB** on controller 1 and press:
+Turn it on in Settings → Shortcuts → Gamepad. Hold **LB + RB** on controller 1 and press:
 
 | Action             | Button    |
 | ------------------ | --------- |
@@ -164,6 +166,8 @@ Turn it on in Settings → Hotkeys → Gamepad. Hold **LB + RB** on controller 1
 | Toggle mic mute    | `X`       |
 | Toggle output mute | `Y`       |
 | Volume up / down   | `D-pad ↑` / `D-pad ↓` |
+
+<p align="center"><img src="docs/screenshots/en/gamepad.png" alt="Settings, Shortcuts, Gamepad: the on/off switch and the LB + RB chords for each action" width="560"></p>
 
 The Xbox (Home) button cannot be used: Windows keeps it for itself and never
 reports it to apps. The app only reads the controller through the official

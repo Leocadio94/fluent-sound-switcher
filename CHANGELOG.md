@@ -11,6 +11,8 @@ the project follows phased iterations (see `README.md`).
 - README reescrito para quem chega pelo GitHub: banner, recursos agrupados por
   assunto e o fluxo de release movido para `docs/releases.md`. Sai o aviso de
   "Early development".
+- README em português (`README.pt-BR.md`) e screenshots novas nos dois idiomas,
+  com o Acrílico e a troca rápida atual.
 
 ## [0.9.1] - 2026-11-16
 

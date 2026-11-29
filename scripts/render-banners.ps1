@@ -7,10 +7,9 @@ $chrome = @(
 if (-not $chrome) { throw 'Edge or Chrome is required.' }
 
 $dir = Resolve-Path (Join-Path $PSScriptRoot '..\assets\branding')
-foreach ($mode in 'light', 'dark') {
-    $svg = Join-Path $dir "banner-$mode.svg"
-    $png = Join-Path $dir "banner-$mode.png"
+foreach ($svg in Get-ChildItem $dir -Filter 'banner-*.svg') {
+    $png = [IO.Path]::ChangeExtension($svg.FullName, '.png')
     & $chrome --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=2 `
         --default-background-color=00000000 --window-size=1280,320 `
-        "--screenshot=$png" ([Uri]$svg).AbsoluteUri | Out-Null
+        "--screenshot=$png" ([Uri]$svg.FullName).AbsoluteUri | Out-Null
 }

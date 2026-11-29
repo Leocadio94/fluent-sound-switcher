@@ -11,7 +11,8 @@ the working style for this project. Read it before making any change.
 
 Additional context:
 
-- [README.md](./README.md) — what the app is, how to install and run it.
+- [README.md](./README.md) / [README.pt-BR.md](./README.pt-BR.md) — what the app
+  is, how to install and run it (keep both in sync).
 - [CHANGELOG.md](./CHANGELOG.md) — the phase numbering is the source of truth for
   project status.
 
