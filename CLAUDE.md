@@ -64,7 +64,7 @@ and are published at `leocadio.dev/fluent-sound-switcher/` (pt-BR) and
   changing the policy in the same task.
 - The site quotes the version and the feature set by hand: after a release that
   adds or removes a user-visible feature, `meta.version` and the landing copy
-  there need the same pass as `README.md` here.
+  there need the same pass as `README.md` and `README.pt-BR.md` here.
 
 ## Commands
 
@@ -133,6 +133,10 @@ cargo test --manifest-path src-tauri/Cargo.toml
     `main.rs` (CLI dispatch then `run`).
 - `scripts/` — release helpers used by CI: `check-version.mjs` (tag vs. the
   three version manifests), `release-notes.mjs` (release body from CHANGELOG).
+  `render-banners.ps1` renders the README banners in `assets/branding/` from
+  their SVGs (run it after editing them; GitHub shows the PNGs because it lacks
+  Segoe UI).
+- `docs/releases.md` — the release workflow, the updater and its signing key.
 
 ## Key technical notes
 
@@ -436,7 +440,10 @@ to the published release. Do not commit straight to `master`.
    - `CHANGELOG.md` under `## [Unreleased]` — `pnpm release` refuses to run on
      an empty section. Skip it only for agent-facing docs that change nothing
      for users.
-   - `README.md` when behaviour, install steps, settings or screenshots change.
+   - `README.md` **and** `README.pt-BR.md` when behaviour, install steps, settings
+     or screenshots change. They mirror each other section by section; the
+     screenshots live in `docs/screenshots/{en,pt-BR}/` (how they were taken:
+     `docs/screenshots.md`).
    - `CLAUDE.md` when the stack, the layout, a technical note or a ground rule
      changes — and mirror the ground rules into `AGENTS.md`.
    - the roadmap / phase list (the phase numbering in `CHANGELOG.md` is the
