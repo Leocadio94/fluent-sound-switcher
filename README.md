@@ -1,110 +1,127 @@
 <div align="center">
 
-<img src="src-tauri/icons/128x128@2x.png" width="120" alt="Fluent Sound Switcher" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/branding/banner-dark.png">
+  <img alt="Fluent Sound Switcher: switch audio devices from the tray, a hotkey or a gamepad" src="assets/branding/banner-light.png" width="720">
+</picture>
 
-# Fluent Sound Switcher
+<br>
 
-**Switch your Windows 11 audio devices instantly — with a UI that actually looks like Windows 11.**
+[![Release](https://img.shields.io/github/v/release/Leocadio94/fluent-sound-switcher?style=flat-square&color=1C7DEB)](https://github.com/Leocadio94/fluent-sound-switcher/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/Leocadio94/fluent-sound-switcher?style=flat-square&color=00C6B0)](LICENSE)
+[![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows11&logoColor=white)](#install)
+[![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?style=flat-square&logo=tauri&logoColor=white)](https://tauri.app)
+[![Fluent 2](https://img.shields.io/badge/Fluent-2-0078D4?style=flat-square)](https://fluent2.microsoft.design/)
+[![CI](https://img.shields.io/github/actions/workflow/status/Leocadio94/fluent-sound-switcher/ci.yml?branch=master&style=flat-square&label=CI)](https://github.com/Leocadio94/fluent-sound-switcher/actions/workflows/ci.yml)
 
-[![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app)
-[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
-[![Rust](https://img.shields.io/badge/Rust-stable-000000?logo=rust&logoColor=white)](https://www.rust-lang.org)
-[![Fluent UI](https://img.shields.io/badge/Fluent_2-design-0078D4?logo=microsoft&logoColor=white)](https://fluent2.microsoft.design/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
-[![Release](https://img.shields.io/github/v/release/Leocadio94/fluent-sound-switcher?include_prereleases&sort=semver)](https://github.com/Leocadio94/fluent-sound-switcher/releases)
+<br>
 
-<br />
+[<img src="https://img.shields.io/badge/Download%20for%20Windows-0078D4?style=for-the-badge&logo=windows11&logoColor=white" alt="Download for Windows" height="40">](https://github.com/Leocadio94/fluent-sound-switcher/releases/latest/download/FluentSoundSwitcher-Setup.exe)
 
-[<img src="https://img.shields.io/badge/Download%20for%20Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows" height="44" />](https://github.com/Leocadio94/fluent-sound-switcher/releases/latest/download/FluentSoundSwitcher-Setup.exe)
+<sub>Windows 10/11 · ~2 MB · free and open source · no account</sub>
 
-<sub>Windows 10/11 · ~2 MB · no account needed</sub>
+**[Features](#features) · [Install](#install) · [Usage](#usage) · [Privacy](#privacy) · [Roadmap](#roadmap) · [Build from source](#build-from-source)**
 
-<sub><a href="https://leocadio.dev/en/fluent-sound-switcher/">Website</a> · <a href="https://leocadio.dev/en/fluent-sound-switcher/privacy">Privacy policy</a></sub>
+<sub>[Website](https://leocadio.dev/en/fluent-sound-switcher/) · [Site em português](https://leocadio.dev/fluent-sound-switcher/)</sub>
 
 </div>
 
-A modern, lightweight alternative to [SoundSwitch](https://github.com/belphemur/soundswitch)
-for Windows 11. Same core idea — quickly switch playback/recording devices and
-toggle your mic — but built on [Tauri](https://tauri.app) with a native-feeling
-[Fluent 2](https://fluent2.microsoft.design/) interface. It also fixes
-SoundSwitch's long-standing annoyance where the on-screen popup hides **behind
-the taskbar in fullscreen apps** like Steam Big Picture — our overlay renders on
-top, every time.
+---
 
-> ⚠️ **Early development (`0.3.x`).** Functional and in daily use, polishing
-> toward a 1.0. Built in phased iterations.
+Fluent Sound Switcher changes your default speakers, headset or microphone from
+the tray, a global hotkey or a gamepad chord, and lets you mute the mic the same
+way. It does what [SoundSwitch](https://github.com/belphemur/soundswitch) does,
+with an interface built on Fluent 2 so it fits in with the rest of Windows 11.
 
-## 📸 Screenshots
+It started because of one SoundSwitch bug: in fullscreen apps such as Steam Big
+Picture, its notification opened behind the taskbar. Here the switch banner, the
+volume display and the mute indicator are drawn above fullscreen games.
 
 <div align="center">
 
-![Main window — device list with favorites, per-device volume, disconnected devices, and the app-drawn title bar carrying the controls](docs/screenshots/main.png)
+<table>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/main.png" alt="Main window: outputs and inputs, the device in use with its volume slider, favorites starred and sleeping headsets marked Disconnected" width="820"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/settings.png" alt="Settings, General tab: language, theme, title bar, accent color, start with Windows" width="400"></td>
+    <td><img src="docs/screenshots/hotkeys.png" alt="Settings, Hotkeys tab: rebindable shortcuts for cycling devices, mute and volume" width="400"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/screenshots/mini-menu.png" alt="Tray quick-switch: favorite outputs and inputs and the mic mute button" width="300"><br><sub>Left-click the tray icon for the quick switch.</sub></td>
+  </tr>
+</table>
 
 </div>
 
-<div align="center">
+## Features
 
-<img src="docs/screenshots/settings.png" width="49%" alt="Settings — General tab: language, theme, title bar, Windows accent colour, start with Windows" />
-<img src="docs/screenshots/hotkeys.png" width="49%" alt="Settings — Hotkeys tab" />
+### Switching
 
-</div>
+- Star your favorite devices. The tray quick switch and the cycle hotkeys use them, and the main list can show only them.
+- Global hotkeys to cycle the output or the input, mute the mic or the output, and change the volume. All of them can be rebound, media keys included.
+- Gamepad shortcuts *(off by default)*: hold LB + RB on an Xbox-style controller and press a button, without leaving the game.
+- A command-line interface with the same actions (`list`, `switch`, `cycle`, `mute`).
+- *(Optional)* Plug in a TV or monitor with audio and it becomes the default output.
+- A headset that goes to sleep keeps its star and its place in the cycle, dimmed and marked *Disconnected*. You can also hide disconnected devices altogether.
 
-<div align="center">
+### Volume and mute
 
-<img src="docs/screenshots/mini-menu.png" width="42%" alt="Tray quick-switch flyout — favorite outputs and inputs plus the mic mute toggle" />
+- A volume slider on the device in use, and on any other device with one click.
+- Mute the microphone or the output. Mic mute can cover every active microphone at once, and can also press the Windows call-mute shortcut (Win+Alt+K) so Teams follows along ([details](docs/mic-mute-scope.md)).
+- An on-screen mute indicator: always, only when muted, only when live, or never.
+- An on-screen volume display, in the style of the one Windows shows.
 
-<sub>Tray quick-switch flyout (left-click on the tray icon).</sub>
+### Over fullscreen games
 
-</div>
+- The mute indicator, the volume display and the switch banner stay on top of fullscreen games without taking focus or clicks. The tray menus open over them too.
+- They open on the monitor you are using: the one under the cursor by default, or the primary monitor, or the one with the focused window.
+- "Show desktop" (Win+D) does not hide the mute indicator.
 
-## ✨ Features
+### Tray
 
-- 🔁 **Switch** output/input devices from a curated favorites list (you choose which show up).
-- 🙈 **Hide disconnected devices** *(optional)* — drops disconnected devices from the list, favorites included (Settings → General). Off by default: a sleeping headset normally keeps its place.
-- 🔊 **Per-device volume** — a slider on the device you are using, and on any other at a click. Mute outputs as well as the mic.
-- ⌨️ **Global hotkeys** — cycle output, cycle input, toggle mic mute, volume up/down, toggle output mute. Fully rebindable, media keys included.
-- 🎮 **Gamepad shortcuts** *(optional)* — hold **LB + RB** on an XInput controller and press a button for the same actions, mid-game. Off by default (Settings → Hotkeys → Gamepad).
-- 🎚️ **Volume OSD** — an on-screen level that shows over fullscreen games, like the mute indicator.
-- 🎙️ **Mic mute** with a configurable on-screen indicator (always / only-muted / only-live / never) and a tray icon that reflects the state. Optionally mutes **every** active microphone instead of just the default, and can also fire the Windows call-mute shortcut (Win+Alt+K) so Teams mutes itself — see [docs/mic-mute-scope.md](docs/mic-mute-scope.md).
-- 🖥️ **Fullscreen-safe overlay & banner** — topmost and click-through, visible *over* fullscreen games, on the monitor you are actually looking at.
-- 🟦 **Tray quick-switch flyout** (left-click) and a context menu (right-click); works over fullscreen apps.
-- 🔔 **Switch notifications** — any mix of a native Windows toast, an on-screen banner, and a sound.
-- 🔌 **Auto-switch on connect** *(optional)* — plug in a TV/monitor with audio and it can grab the default output.
-- 🔉 **Auto-disconnect Bluetooth** *(optional)* — when the default output changes, the Bluetooth device that stopped being the default is disconnected (Settings → General).
-- 🖼️ **Output-device tray icon** *(optional)* — a second tray icon mirroring the current output, using the icon Windows shows for it.
-- 🖱️ **Configurable tray left-click** *(per icon)* — each tray icon (microphone and output device) can open the quick-switch flyout, toggle the mic or output mute, switch to the next favorite device, open the app, or open Windows' sound settings. The right-click menu stays.
-- 🎧 **Bluetooth connect/disconnect** — paired Bluetooth audio devices show a Bluetooth badge in the list and can be connected or disconnected right from the app (main list and the title-bar menu).
-- 🎨 **Your Windows accent colour** — the palette is built from the accent and the six shades Windows derives around it, live when you change it. Switchable back to the Fluent blue.
-- 🪟 **App-drawn title bar** carrying the app's own controls, or the system one if you prefer it (Settings → General, applied live).
-- 🌫️ **Acrylic by default** on the main window (or Mica, Mica Alt, solid; Settings → General, applied live) and on the tray quick-switch and right-click menu. The volume OSD and banners stay solid.
-- ⌨️ **Keyboard-first quick-switch** — arrows, Enter and Esc, with your global shortcuts shown beside the actions they trigger.
-- 😴 **Sleeping favourites keep their place** — a wireless headset that dozes off stays in the list, dimmed and marked *Disconnected*, keeping its star and its position in the cycle order.
-- 🧰 **CLI** with the same actions as the GUI (`list`, `switch`, `cycle`, `mute`).
-- 🚀 **Start with Windows** (optionally minimized to tray).
-- 🌍 **Multi-language** — **pt-BR** (default) and **en**, tray and notifications included.
-- 🩺 **Log file** you can open from Settings, for when something needs reporting.
-- 💾 Local config in `%APPDATA%`, no account, no telemetry.
+- Left-click opens a quick switch with your favorites and the mic button, which you can drive from the keyboard. Each of the two tray icons can do something else instead: mute, jump to the next favorite, open the app or open Windows' sound settings.
+- Right-click opens a Fluent menu with the app's actions.
+- An optional second tray icon shows the current output with the icon Windows uses for it.
 
-## 📦 Install
+### Bluetooth
 
-**[⬇️ Download for Windows](https://github.com/Leocadio94/fluent-sound-switcher/releases/latest/download/FluentSoundSwitcher-Setup.exe)** — run the
-installer and you are done. It updates itself from then on.
+- Paired Bluetooth audio devices carry a badge and can be connected or disconnected from the app.
+- *(Optional)* When you switch away from a Bluetooth device, the app disconnects it.
 
-> 🛡️ **SmartScreen note:** the binaries are not code-signed yet, so Windows
-> SmartScreen may warn on first run. Click **More info → Run anyway**. (Code
-> signing is on the roadmap.)
+### Looks like Windows 11
+
+- An Acrylic, Mica, Mica Alt or solid background for the main window, and Acrylic on the tray menus.
+- Colors taken from your Windows accent color and updated when you change it, or the standard Fluent blue.
+- The app's own title bar, or the system one if you prefer.
+- Light and dark themes, in English and Brazilian Portuguese (the tray and notifications too).
+
+### And also
+
+- Switch notifications as a Windows toast, an on-screen banner, a sound, or any mix of them.
+- Starts with Windows, minimized to the tray if you want.
+- Updates itself. You get a notice, and nothing installs until you click.
+- A log file you can open from Settings when something needs reporting.
+
+## Install
+
+**[Download `FluentSoundSwitcher-Setup.exe`](https://github.com/Leocadio94/fluent-sound-switcher/releases/latest/download/FluentSoundSwitcher-Setup.exe)**
+and run it. Later versions arrive through the app's own updater.
+
+> [!NOTE]
+> The installer is not code-signed yet, so Windows SmartScreen may warn the first
+> time. Click **More info → Run anyway**. Signing is on the [roadmap](#roadmap).
 
 <details>
-<summary>Other download options</summary>
+<summary>Other downloads and checksums</summary>
 
-Every build is on the [**Releases**](https://github.com/Leocadio94/fluent-sound-switcher/releases)
-page:
+Every build is on the [Releases](https://github.com/Leocadio94/fluent-sound-switcher/releases) page:
 
-- **`FluentSoundSwitcher-Setup.exe`** — the link above; always the latest build.
-- **`.msi`** — standard Windows Installer package, for deploying with tooling.
-- **`Fluent.Sound.Switcher_<version>_x64-setup.exe`** — a specific version.
+- `FluentSoundSwitcher-Setup.exe`: the link above, always the latest version.
+- `.msi`: a Windows Installer package, for deployment tools.
+- `Fluent.Sound.Switcher_<version>_x64-setup.exe`: one specific version.
 
-`SHA256SUMS.txt` on each release lets you verify what you downloaded:
+Each release has a `SHA256SUMS.txt`. To check a download:
 
 ```powershell
 (Get-FileHash .\FluentSoundSwitcher-Setup.exe -Algorithm SHA256).Hash
@@ -112,111 +129,108 @@ page:
 
 </details>
 
-## 🎮 Usage
+## Usage
 
-### Hotkeys (defaults — change them in Settings)
+### Hotkeys
+
+Defaults, all changeable in Settings → Hotkeys:
 
 | Action             | Shortcut       |
 | ------------------ | -------------- |
 | Cycle output       | `Ctrl+Alt+F11` |
 | Cycle input        | `Ctrl+Alt+F12` |
 | Toggle mic mute    | `Ctrl+Alt+M`   |
-| Volume up          | *(unbound)*    |
-| Volume down        | *(unbound)*    |
+| Volume up / down   | *(unbound)*    |
 | Toggle output mute | *(unbound)*    |
 
-Cycling walks your favorites in order (wraps around); with no favorites set it
-falls back to all active devices.
+Cycling goes through your favorites in order and wraps around. With no
+favorites it uses every active device.
 
-The volume actions ship unbound on purpose. You can bind a media key to them
-(`VolumeUp`, `VolumeDown`, `VolumeMute`) — but a global binding takes that key
-away from Windows for as long as the app is running, so it has to be your call.
+The volume actions start unbound. You can give them the media keys (`VolumeUp`,
+`VolumeDown`, `VolumeMute`), but while the app runs Windows no longer sees those
+keys, so that choice is left to you.
 
-If a shortcut is already owned by another app, Windows refuses to register it.
-The Hotkeys tab tells you which ones did not take, instead of showing a dead
-binding as if it worked.
+If another app already owns a shortcut, Windows refuses it, and the Hotkeys tab
+lists the ones that did not register.
 
-### Gamepad shortcuts (XInput — off by default)
+### Gamepad
 
-Enable it in **Settings → Hotkeys → Gamepad**. While **LB + RB** are held on
-controller 1, a press of:
+Turn it on in Settings → Hotkeys → Gamepad. Hold **LB + RB** on controller 1 and press:
 
-| Action             | Button     |
-| ------------------ | ---------- |
-| Cycle output       | `A`        |
-| Cycle input        | `B`        |
-| Toggle mic mute    | `X`        |
-| Toggle output mute | `Y`        |
-| Volume up          | `D-pad ↑`  |
-| Volume down        | `D-pad ↓`  |
+| Action             | Button    |
+| ------------------ | --------- |
+| Cycle output       | `A`       |
+| Cycle input        | `B`       |
+| Toggle mic mute    | `X`       |
+| Toggle output mute | `Y`       |
+| Volume up / down   | `D-pad ↑` / `D-pad ↓` |
 
-Design notes, so nothing surprises you:
-
-- The **Home button cannot be used** — Windows reserves it and never reports it
-  to apps; LB + RB is the modifier instead.
-- The app **does not consume input** (consuming it would need hooks/drivers —
-  exactly what anti-cheats flag). The game also receives the chord buttons;
-  holding both bumpers at once is rare in gameplay, and the whole feature has a
-  kill switch.
-- Reading `XInputGetState` is a plain user-mode poll of an official API: no
-  hooks, no virtual controllers, no drivers — nothing for Steam Input or
-  anti-cheat to collide with.
+The Xbox (Home) button cannot be used: Windows keeps it for itself and never
+reports it to apps. The app only reads the controller through the official
+XInput API, with no hooks, drivers or virtual controllers, so it does not
+conflict with Steam Input or anti-cheat software. The other side of that is that
+the game also sees the buttons you press. Holding both bumpers is rare in play,
+and the whole feature has an off switch.
 
 ### Tray
 
-- **Left-click** — quick-switch flyout (favorites + mute toggle).
-- **Right-click** — a Fluent menu (it also shows over fullscreen games): Open, Settings, Playback devices, toggle mute, Check for updates, Quit. Arrow keys, Enter and Esc work.
+Left-click opens the quick switch (arrows, Enter and Esc work). Right-click
+opens the menu: Open, Settings, Playback devices, mute, Check for updates, Quit.
 
-### Floating windows and monitors
+### Command line
 
-The mute indicator, the volume OSD, the switch banner and the tray flyout all
-render above fullscreen apps. By default they follow the monitor your cursor is
-on — the cheapest guess at the screen you are looking at. Settings → General
-lets you pin them to the primary monitor, or send them to whichever monitor
-holds the focused window.
-
-### Logs
-
-Settings → General → **Abrir pasta de logs** opens the folder with a rotating
-log file. Nothing the app prints reaches a console (it is a windowed binary), so
-that file is the way to see what happened — attach it to a bug report.
-
-### CLI
-
-The same executable doubles as a CLI — run it with a subcommand and it performs
-the action and exits without opening the GUI:
+The same executable works as a CLI. With a subcommand it does the job and exits
+without opening a window:
 
 ```powershell
 fluent-sound-switcher list [output|input]   # list devices (id, name, * = default)
-fluent-sound-switcher switch <id|name>      # set default device (matches by id or name)
-fluent-sound-switcher cycle <output|input>  # cycle to the next favorite
+fluent-sound-switcher switch <id|name>      # set the default device by id or name
+fluent-sound-switcher cycle <output|input>  # next favorite
 fluent-sound-switcher mute [toggle|on|off]  # microphone mute (default: toggle)
 fluent-sound-switcher --version
 fluent-sound-switcher --help
 ```
 
-## 🛠️ Tech stack
+### Reporting a problem
 
-| Layer    | Tech                                                |
-| -------- | --------------------------------------------------- |
-| Shell    | Tauri v2                                             |
-| Frontend | React 19 + Vite 6 + TypeScript + Fluent UI React v9  |
-| Backend  | Rust + `windows` crate (Core Audio / COM)           |
-| i18n     | react-i18next                                        |
-| Config   | Tauri `store` plugin (`%APPDATA%/com.fluentsoundswitcher.app/config.json`) |
+Settings → General → **Open log folder** opens a rotating log file. The app has
+no console window, so that file is the record of what happened. Attach it to the
+[issue](https://github.com/Leocadio94/fluent-sound-switcher/issues).
 
-Switching the default device uses the undocumented `IPolicyConfig` COM interface
-(the same mechanism the Windows Sound control panel uses); device-arrival
-monitoring uses `IMMNotificationClient`.
+## Privacy
 
-## 🚀 Development
+No account, no telemetry, no server. Settings are stored in
+`%APPDATA%\com.fluentsoundswitcher.app\config.json`. The app makes two kinds of
+network request: the update check against GitHub Releases, and the download of
+an update you approved.
+
+Full policy: [leocadio.dev/en/fluent-sound-switcher/privacy](https://leocadio.dev/en/fluent-sound-switcher/privacy)
+([português](https://leocadio.dev/fluent-sound-switcher/privacy)).
+
+## Roadmap
+
+Still to come:
+
+- Code signing, to get rid of the SmartScreen warning.
+- Package managers: winget first, then Scoop.
+- Microsoft Store, which also signs the package.
+- Per-app audio profiles *(experimental)*.
+
+What already shipped, version by version, is in the [CHANGELOG](CHANGELOG.md).
+
+## Build from source
+
+Needs Windows, Node.js, pnpm and the Rust toolchain.
 
 ```bash
 pnpm install
 pnpm tauri:dev      # run the app (Vite + Rust)
-pnpm tauri:build    # build installers (msi + nsis)
+pnpm tauri:build    # build the installers (msi + nsis)
+```
 
-# what CI runs on every push and PR:
+CI runs these on every push and pull request:
+
+```bash
 pnpm lint           # frontend typecheck (tsc --noEmit)
 pnpm test           # frontend tests (vitest)
 pnpm build          # frontend bundle
@@ -225,103 +239,35 @@ cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
 cargo test  --manifest-path src-tauri/Cargo.toml
 ```
 
-Requires Node, pnpm, and the Rust toolchain on a Windows 11 target.
+How releases and the updater work: [docs/releases.md](docs/releases.md).
 
-## 🚢 Releases
+## How it works
 
-Tagging a commit `v*` (e.g. `v0.2.0`) triggers the
-[release workflow](.github/workflows/release.yml): it checks the tag against all
-three version manifests, runs the CI checks, builds the Windows installers and
-**publishes** (not drafts) a GitHub Release with the signed update artifacts, a
-`latest.json`, release notes taken from `CHANGELOG.md`, and a `SHA256SUMS.txt`.
-
-Auto-update is configured (`tauri-plugin-updater`). Because this repository is
-public, the updater needs no token or proxy — it just fetches
-
-```
-https://github.com/Leocadio94/fluent-sound-switcher/releases/latest/download/latest.json
+```mermaid
+flowchart LR
+    I["Tray · hotkeys · gamepad · CLI"] --> R["Rust backend<br/>(Tauri 2)"]
+    U["React + Fluent UI v9<br/>(WebView2)"] <--> R
+    R -->|IPolicyConfig| W["Windows Core Audio"]
+    W -->|IMMNotificationClient| R
 ```
 
-The public key is in `tauri.conf.json` and CI signs the artifacts with the
-matching private key.
+| Layer    | Tech                                                            |
+| -------- | --------------------------------------------------------------- |
+| Shell    | Tauri 2                                                         |
+| Frontend | React 19, Vite 6, TypeScript, Fluent UI React v9, react-i18next |
+| Backend  | Rust, `windows` crate (Core Audio / COM)                        |
+| Config   | Tauri `store` plugin                                            |
 
-⚠️ The release must be **published**, and not a prerelease: GitHub excludes
-drafts and prereleases from `releases/latest`, so either one makes every
-client's update check 404. This is not hypothetical — `v0.1.1` and `v0.1.2` sat
-as drafts and silently broke every update check until they were published, which
-is why the workflow now forces the release out of draft as its own step
-(`tauri-action` reuses an existing release for a tag and will not promote one).
+Windows has no public API for setting the default audio device. The app uses
+`IPolicyConfig`, the undocumented COM interface behind the Sound control panel,
+and listens for device changes through `IMMNotificationClient`, so a switch made
+anywhere (the app, a hotkey, Windows' own settings) shows up everywhere.
 
-The flow in the app:
+## Credits
 
-1. A check runs at startup (silent, retried a few times while the network comes
-   up at login) and on demand via the tray's **Verificar atualizações** or the
-   button in Settings → Support (which also shows the running version).
-2. Finding a newer version only *notifies* — a toast plus an update bar in the
-   main window.
-3. **Atualizar agora** downloads, installs and restarts. Installing is always
-   explicit, because the Windows installer terminates the running app.
+The idea comes from [SoundSwitch](https://github.com/belphemur/soundswitch). This
+is a separate project and shares no code with it.
 
-<details>
-<summary>One-time maintainer setup</summary>
+## License
 
-The release signing key is held outside the repo. Add the private key as a repo
-secret so CI can sign updates (the public key is already committed):
-
-```bash
-gh secret set TAURI_SIGNING_PRIVATE_KEY < ~/.tauri/fss-updater.key
-# the key was generated with an empty password, so no password secret is needed
-```
-
-To rotate the key: `pnpm tauri signer generate -w ~/.tauri/fss-updater.key -f`,
-then update `plugins.updater.pubkey` in `tauri.conf.json` and re-set the secret.
-
-</details>
-
-> 🔏 **Code signing** (the Authenticode certificate that removes the SmartScreen
-> warning) is separate and still pending — it needs a paid cert.
-
-## 🗺️ Roadmap
-
-| Status | Item |
-| ------ | ---- |
-| ✅ | Audio core — enumerate + switch default device |
-| ✅ | Device list, favorites & filtering |
-| ✅ | Global hotkeys |
-| ✅ | Mic mute + fullscreen-safe status overlay |
-| ✅ | Switch notifications (toast / banner / sound) |
-| ✅ | Tray quick-switch flyout & menu |
-| ✅ | Full tabbed settings + start-with-Windows |
-| ✅ | CLI parity |
-| ✅ | Auto-switch on connect + live external-change sync |
-| ✅ | Branding, icons & distribution workflow |
-| ✅ | Auto-update (Tauri updater, signed, via GitHub Releases) |
-| ✅ | Logging, CI on every push/PR, and a release with checksums + notes |
-| ✅ | Multi-monitor placement for the floating windows |
-| ✅ | Per-device volume, output mute, volume hotkeys & OSD |
-| ✅ | Accent-colour theming (follows the Windows accent colour, live) |
-| ✅ | Custom title bar, with the system one as an option (snap layouts) |
-| ✅ | Disconnected favourites keep their place in the list and the cycle |
-| ✅ | Bluetooth audio devices: list paired devices, connect/disconnect from the app |
-| ✅ | Product site and privacy policy at [leocadio.dev](https://leocadio.dev/en/fluent-sound-switcher/) |
-| ✅ | Mute all microphones + optional Windows call-mute shortcut, bolder tray mic icon |
-| ⏳ | Code signing (Authenticode cert — removes the SmartScreen warning) |
-| ⏳ | Easy install via package managers (winget first, then Scoop) |
-| ⏳ | Microsoft Store distribution (Microsoft signs the MSIX package — free signing) |
-| 🔮 | Per-app audio profiles *(experimental)* |
-| ✅ | Auto-disconnect Bluetooth when the default device switches away |
-
-## 🔒 Privacy
-
-No account, no telemetry, no server. Your preferences live in
-`%APPDATA%/com.fluentsoundswitcher.app/config.json`, and the only network calls
-are the update check on GitHub Releases and the update download you approve.
-
-The full policy — the single source of truth, kept alongside the product site —
-is at **[leocadio.dev/en/fluent-sound-switcher/privacy](https://leocadio.dev/en/fluent-sound-switcher/privacy)**
-([pt-BR](https://leocadio.dev/fluent-sound-switcher/privacy)). Do not copy the
-text back into this repo: two versions of a privacy policy is one too many.
-
-## 📄 License
-
-[MIT](./LICENSE) © Gabriel Leocadio
+[MIT](LICENSE) © Gabriel Leocadio

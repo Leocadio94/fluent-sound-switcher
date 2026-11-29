@@ -133,6 +133,10 @@ cargo test --manifest-path src-tauri/Cargo.toml
     `main.rs` (CLI dispatch then `run`).
 - `scripts/` — release helpers used by CI: `check-version.mjs` (tag vs. the
   three version manifests), `release-notes.mjs` (release body from CHANGELOG).
+  `render-banners.ps1` renders the README banners in `assets/branding/` from
+  their SVGs (run it after editing them; GitHub shows the PNGs because it lacks
+  Segoe UI).
+- `docs/releases.md` — the release workflow, the updater and its signing key.
 
 ## Key technical notes
 

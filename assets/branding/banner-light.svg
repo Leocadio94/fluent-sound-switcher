@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320">
+<defs><linearGradient id="bg" x1="120" y1="80" x2="940" y2="980" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2E9BFF"/><stop offset="0.55" stop-color="#1C7DEB"/><stop offset="1" stop-color="#00C6B0"/></linearGradient></defs>
+<g transform="translate(96 60) scale(0.1953)">
+<rect width="1024" height="1024" rx="232" fill="url(#bg)"/>
+<g fill="#FFFFFF" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+<path stroke="none" d="M232 556L232 700L348 700L472 784L472 472L348 556Z"/>
+<path fill="none" stroke-width="34" d="M520 552Q588 628 520 704"/>
+<path fill="none" stroke-width="34" d="M580 520Q678 628 580 736"/>
+<path fill="none" stroke-width="36" d="M560 352L792 352"/>
+<path fill="none" stroke-width="36" d="M752 312L800 352L752 392"/>
+<path fill="none" stroke-width="36" d="M800 452L568 452"/>
+<path fill="none" stroke-width="36" d="M608 412L560 452L608 492"/>
+</g></g>
+<text x="336" y="176" font-family="Segoe UI Variable Display, Segoe UI, Arial, sans-serif" font-weight="600" font-size="80" fill="#1F2328">Fluent Sound Switcher</text>
+<text x="340" y="234" font-family="Segoe UI Variable Text, Segoe UI, Arial, sans-serif" font-size="30" fill="#59636E">Switch audio devices from the tray, a hotkey or a gamepad.</text>
+</svg>

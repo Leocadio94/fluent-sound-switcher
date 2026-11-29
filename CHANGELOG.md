@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 the project follows phased iterations (see `README.md`).
 
+## [Unreleased]
+
+### Changed
+
+- README reescrito para quem chega pelo GitHub: banner, recursos agrupados por
+  assunto e o fluxo de release movido para `docs/releases.md`. Sai o aviso de
+  "Early development".
+
 ## [0.9.1] - 2026-11-16
 
 ### Added
