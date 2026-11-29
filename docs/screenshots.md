@@ -2,7 +2,8 @@
 
 The README images live in `docs/screenshots/en/` and `docs/screenshots/pt-BR/`,
 with the same five names in each: `main`, `settings`, `hotkeys`, `gamepad` and
-`mini-menu`. The last set was taken from the installed 0.9.1, dark theme, Acrylic
+`mini-menu`, plus `pt-BR/tray-menu.png` (the right-click menu, captured by
+hand, see below). The last set was taken from the installed 0.9.1, dark theme, Acrylic
 on, Fluent blue (not the Windows accent), "Favorites only" off.
 
 How they were taken, to keep the next set consistent:
@@ -20,7 +21,8 @@ How they were taken, to keep the next set consistent:
   full height) and 902 × 540 for the list, so it has no empty space at the bottom.
 - **Tray quick switch:** a left-click on the tray icon opens it in the corner,
   against the taskbar. Move it with `SetWindowPos` to an open area before
-  capturing. A synthetic right-click on the icon does not open the menu.
+  capturing. A synthetic right-click on the icon does not open the menu, so
+  the right-click menu has to be captured by hand; there is only a pt-BR one.
 - **Restart the app after changing language or accent.** The flyout does not
   reload them while it runs (see `pendencias.md`).
 - UI Automation does not reach the WebView2 content, so clicks went by screen

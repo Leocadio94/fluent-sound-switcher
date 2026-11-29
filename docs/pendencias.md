@@ -38,6 +38,11 @@ de saída (0.8.0).
   a troca rápida com a cor e o idioma antigos até o app reiniciar (visto na
   0.9.1, 2026-11-29). É o mesmo caso da nota do `CLAUDE.md` sobre o flyout
   suspenso: esses dois valores precisam recarregar no `flyout-opened`.
+- **Animações de entrada e saída dos menus da bandeja inconsistentes**, vistas
+  pelo desenvolvedor na 0.9.1 (2026-11-29). Falta descrever o que difere: qual
+  menu (troca rápida ou clique direito), se é a entrada ou a saída, e se depende
+  do Acrílico (que não anima, ver `janela-material.md`). Tem relação com o item
+  "Animação de saída" em "Para você testar à mão".
 
 ## Distribuição
 

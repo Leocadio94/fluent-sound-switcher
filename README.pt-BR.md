@@ -52,7 +52,8 @@ tela cheia.
     <td><img src="docs/screenshots/pt-BR/hotkeys.png" alt="Configurações, aba Atalhos: atalhos de teclado configuráveis para ciclar aparelhos, mutar e mudar o volume" width="400"></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/screenshots/pt-BR/mini-menu.png" alt="Troca rápida da bandeja com fundo de Acrílico: saídas e entradas favoritas, o botão de mutar o microfone e as dicas de teclado" width="300"><br><sub>Clique com o botão esquerdo no ícone da bandeja para a troca rápida.</sub></td>
+    <td align="center"><img src="docs/screenshots/pt-BR/mini-menu.png" alt="Troca rápida da bandeja com fundo de Acrílico: saídas e entradas favoritas, o botão de mutar o microfone e as dicas de teclado" width="300"><br><sub>Clique esquerdo no ícone da bandeja: troca rápida.</sub></td>
+    <td align="center"><img src="docs/screenshots/pt-BR/tray-menu.png" alt="Menu de clique direito da bandeja: Abrir, Configurações, Dispositivos de reprodução, Mutar/desmutar microfone com o atalho, Verificar atualizações, Sair" width="300"><br><sub>Clique direito: o menu do app.</sub></td>
   </tr>
 </table>
 
