@@ -381,7 +381,11 @@ cargo test --manifest-path src-tauri/Cargo.toml
 - **The flyout window lives suspended between opens and never sees a setting
   or favorite changed in the main window.** Whatever it reads from the config
   must reload on the `flyout-opened` event (`useFavorites`; `usePersistedConfig`
-  exposes `reload`), or the stale value shows until the app restarts.
+  exposes `reload`), or the stale value shows until the app restarts. The
+  language, theme and accent of all three aux windows are re-read by
+  `AuxWindow` (`main.tsx`) on each window's show event (`SHOWN_EVENT`); the
+  flyout's is `flyout-view`, because `flyout-opened` is not sent for the
+  right-click menu.
 - **Tray right-click menu**: there is no native menu attached to the trays. A
   right-click calls `flyout::show_menu`, which reuses the flyout window (a fifth
   WebView2 was not worth it) with `Anchor::Cursor` instead of `Anchor::Corner`;

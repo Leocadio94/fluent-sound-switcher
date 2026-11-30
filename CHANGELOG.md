@@ -6,6 +6,13 @@ the project follows phased iterations (see `README.md`).
 
 ## [Unreleased]
 
+### Fixed
+
+- A troca rápida da bandeja, o menu de clique direito, o banner de troca e o
+  indicador de mudo ficavam com o idioma, o tema e a cor de destaque antigos
+  até o app reiniciar. Agora pegam a escolha feita nas configurações na próxima
+  vez que aparecem.
+
 ### Changed
 
 - README reescrito para quem chega pelo GitHub: banner, recursos agrupados por

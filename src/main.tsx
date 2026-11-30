@@ -24,6 +24,7 @@ import {
   type WindowMaterial,
 } from "./lib/config";
 import { setTitleBarStyle, setWindowMaterial } from "./lib/tauri";
+import { useTauriEvent } from "./hooks/useTauriEvent";
 import { applyMainWindowChrome, syncWindowTheme } from "./theme/windowChrome";
 import i18n from "./i18n";
 import "./styles.css";
@@ -140,16 +141,72 @@ function Root({
   );
 }
 
+interface Appearance {
+  language: string | null;
+  themePref: ThemePreference;
+  accent: boolean;
+}
+
+/** The language, theme and accent choice, as the store holds them now. */
+async function loadAppearance(): Promise<Appearance> {
+  const [language, theme, accent] = await Promise.all([
+    loadLanguage().catch(() => null),
+    loadTheme().catch(() => null),
+    loadUseSystemAccent().catch(() => true),
+  ]);
+  return { language, themePref: (theme ?? "system") as ThemePreference, accent };
+}
+
+/** Switches this webview's language; each window has its own i18n instance. */
+async function applyLanguage(language: string | null) {
+  if (language && language !== i18n.language) {
+    await i18n.changeLanguage(language);
+  }
+}
+
+/**
+ * The event each auxiliary window receives when it is shown. The windows stay
+ * suspended while hidden and miss anything changed in the main window, so they
+ * re-read their appearance on it. `flyout-view` and not `flyout-opened`: only
+ * the former is sent for the right-click menu too.
+ */
+const SHOWN_EVENT: Record<string, string> = {
+  flyout: "flyout-view",
+  banner: "banner-show",
+  overlay: "overlay-state",
+};
+
 /**
  * Shared shell for the three transparent auxiliary windows. Each one resolves
  * the theme itself: they are separate webviews, so they cannot read the main
  * window's React state.
  */
 function AuxWindow({
-  themePref,
-  accent,
+  themePref: initialTheme,
+  accent: initialAccent,
   children,
 }: WindowProps & { children: React.ReactNode }) {
+  const [themePref, setThemePref] = useState(initialTheme);
+  const [accent, setAccent] = useState(initialAccent);
+
+  // The show events come in bursts (each is re-sent to cover a frozen
+  // webview, and the volume OSD sends one per step): one read at a time.
+  const reading = useRef(false);
+  const reload = useCallback(() => {
+    if (reading.current) return;
+    reading.current = true;
+    void loadAppearance()
+      .then(async (next) => {
+        await applyLanguage(next.language);
+        setThemePref(next.themePref);
+        setAccent(next.accent);
+      })
+      .finally(() => {
+        reading.current = false;
+      });
+  }, []);
+  useTauriEvent(SHOWN_EVENT[label] ?? "", reload, [reload]);
+
   const themes = useAccentTheme(accent);
   const { theme, isDark } = useSystemTheme(themePref, themes);
   useColorScheme(isDark);
@@ -201,26 +258,17 @@ function content(props: WindowProps, chrome: MainChrome) {
  * its first frame anyway.
  */
 async function bootstrap() {
-  const [language, theme, accent, titleBar, material] = await Promise.all([
-    loadLanguage().catch(() => null),
-    loadTheme().catch(() => null),
-    loadUseSystemAccent().catch(() => true),
+  const [{ language, themePref, accent }, titleBar, material] = await Promise.all([
+    loadAppearance(),
     loadTitleBarStyle().catch(() => "custom" as TitleBarStyle),
     loadWindowMaterial().catch(() => DEFAULT_WINDOW_MATERIAL),
   ]);
 
-  if (language && language !== i18n.language) {
-    await i18n.changeLanguage(language);
-  } else {
-    // No stored preference: still sync <html lang> with the default.
-    document.documentElement.lang = i18n.language;
-  }
+  await applyLanguage(language);
+  // No stored preference: still sync <html lang> with the default.
+  document.documentElement.lang = i18n.language;
 
-  const props: WindowProps = {
-    themePref: (theme ?? "system") as ThemePreference,
-    accent,
-    titleBar,
-  };
+  const props: WindowProps = { themePref, accent, titleBar };
 
   // Before the first render, so the hidden main window already has its
   // backdrop when it is revealed. The auxiliary windows have none.
