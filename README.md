@@ -50,7 +50,8 @@ volume display and the mute indicator are drawn above fullscreen games.
     <td><img src="docs/screenshots/en/hotkeys.png" alt="Settings, Shortcuts tab: rebindable keyboard shortcuts for cycling devices, mute and volume" width="400"></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/screenshots/en/mini-menu.png" alt="Tray quick switch with an Acrylic background: favorite outputs and inputs, the mic mute button and the keyboard hints" width="300"><br><sub>Left-click the tray icon for the quick switch.</sub></td>
+    <td align="center"><img src="docs/screenshots/en/mini-menu.png" alt="Tray quick switch with an Acrylic background: favorite outputs and inputs, the mic mute button and the keyboard hints" width="300"><br><sub>Left-click the tray icon for the quick switch.</sub></td>
+    <td align="center"><img src="docs/screenshots/en/tray-menu.png" alt="Tray right-click menu: Open, Settings, Playback devices, Toggle microphone mute with its shortcut, Check for updates, Quit" width="300"><br><sub>Right-click for the app menu.</sub></td>
   </tr>
 </table>
 
