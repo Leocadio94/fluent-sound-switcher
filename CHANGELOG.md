@@ -12,7 +12,7 @@ the project follows phased iterations (see `README.md`).
   assunto e o fluxo de release movido para `docs/releases.md`. Sai o aviso de
   "Early development".
 - README em português (`README.pt-BR.md`) e screenshots novas nos dois idiomas,
-  com o Acrílico e a troca rápida atual.
+  com o Acrílico, a troca rápida atual e o menu de clique direito.
 
 ## [0.9.1] - 2026-11-16
 
