@@ -249,11 +249,11 @@ export function refreshMuteIndicator(indicator: MuteIndicator): Promise<void> {
 }
 
 /**
- * Resizes the flyout window to fit its content (logical px height). `menu` says
- * which face is reporting, so a face the window already left cannot resize it.
+ * Resizes the flyout window to fit its content (logical px height). `opened` is
+ * the open it was measured for, so a face the window already left cannot resize it.
  */
-export function setFlyoutSize(height: number, menu = false): Promise<void> {
-  return invoke<void>("set_flyout_size", { height, menu });
+export function setFlyoutSize(height: number, opened: number): Promise<void> {
+  return invoke<void>("set_flyout_size", { height, opened });
 }
 
 /** One row of the right-click menu; the backend owns the labels. */
@@ -264,11 +264,18 @@ export type TrayMenuEntry =
 /**
  * What the flyout window should draw, pushed by the backend on every open.
  * `flush` means Acrylic: the window is the card, and the system draws the
- * backdrop, corners and shadow.
+ * backdrop, corners and shadow. `opened` numbers the open; the same view is sent
+ * more than once under one number. `width` is the window's, in logical px.
  */
 export type FlyoutView =
-  | { kind: "devices"; flush: boolean }
-  | { kind: "menu"; items: TrayMenuEntry[]; flush: boolean };
+  | { kind: "devices"; opened: number; width: number; flush: boolean }
+  | {
+      kind: "menu";
+      opened: number;
+      width: number;
+      items: TrayMenuEntry[];
+      flush: boolean;
+    };
 
 /** Runs a right-click menu entry and dismisses the menu. */
 export function trayMenuAction(id: string): Promise<void> {

@@ -20,11 +20,11 @@ import KeyChip from "../components/KeyChip";
 import { useDevices } from "../hooks/useDevices";
 import { useFavorites } from "../hooks/useFavorites";
 import { useFlyoutSizing } from "../hooks/useFlyoutSizing";
-import { useHotkeyHints } from "../hooks/useHotkeyHints";
 import { useMute } from "../hooks/useMute";
 import { useVolume } from "../hooks/useVolume";
 import { useTauriEvent } from "../hooks/useTauriEvent";
 import { useVolumeOsd } from "../hooks/useVolumeOsd";
+import type { Hotkeys } from "../lib/config";
 import { closeFlyout, type AudioDevice } from "../lib/tauri";
 import { acrylicTint } from "../theme/acrylicTint";
 
@@ -111,7 +111,16 @@ const useStyles = makeStyles({
  * rows and the mute button, Enter picks, Esc closes. Nothing is focused on open
  * (a ring would show on a mouse click), so the first arrow key takes focus.
  */
-export default function Flyout({ flush }: { flush: boolean }) {
+export default function Flyout({
+  flush,
+  opened,
+  hotkeys,
+}: {
+  flush: boolean;
+  /** Null while the window shows the menu instead. */
+  opened: number | null;
+  hotkeys: Hotkeys;
+}) {
   const styles = useStyles();
   const { t } = useTranslation();
   const { devices, loading, error, switchTo, switching } = useDevices();
@@ -119,7 +128,6 @@ export default function Flyout({ flush }: { flush: boolean }) {
   const { muted, toggle: toggleMute } = useMute();
   const { volumes, setLevel, toggleMute: toggleDeviceMute } = useVolume(devices);
   const { osd, reload: reloadOsd } = useVolumeOsd();
-  const hotkeys = useHotkeyHints();
   // The window lives suspended between opens and never sees a setting changed
   // in the main window; the backend announces every open.
   useTauriEvent("flyout-opened", reloadOsd, [reloadOsd]);
@@ -141,9 +149,11 @@ export default function Flyout({ flush }: { flush: boolean }) {
   );
   const isEmpty = outputs.length === 0 && inputs.length === 0;
 
-  useFlyoutSizing(cardRef, flush);
+  useFlyoutSizing(cardRef, flush, opened);
 
+  const active = opened !== null;
   useEffect(() => {
+    if (!active) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         void closeFlyout();
@@ -176,7 +186,7 @@ export default function Flyout({ flush }: { flush: boolean }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [active]);
 
   const pick = async (device: AudioDevice) => {
     await switchTo(device, true);

@@ -1,5 +1,4 @@
 import { useLayoutEffect, type RefObject } from "react";
-import { listen } from "@tauri-apps/api/event";
 
 import { setFlyoutSize } from "../lib/tauri";
 
@@ -21,19 +20,22 @@ const MAX_ATTEMPTS = 3;
  * for on top, up to `MAX_EXTRA`.
  *
  * The shortfall belongs to one open on one monitor: the window can land on
- * another screen at another DPI, and it lives suspended in between, so it is
- * measured again on every open (`flyout-view`).
+ * another screen at another DPI, so it is measured again on every `opened`. The
+ * backend holds the window hidden until that first report, which is why it must
+ * come from a layout effect: any earlier and it measures the previous face.
+ *
+ * `opened` is null while the window shows the other face.
  *
  * @see docs/janela-material.md
  */
 export function useFlyoutSizing(
   ref: RefObject<HTMLElement | null>,
   flush: boolean,
-  menu = false,
+  opened: number | null,
 ) {
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || opened === null) return;
     const allowance = flush ? 0 : SHADOW_ALLOWANCE;
     let extra = 0;
     let timer: number | undefined;
@@ -47,12 +49,12 @@ export function useFlyoutSizing(
       const missing = Math.ceil(wanted() - viewport);
       if (missing <= 0 || extra >= MAX_EXTRA || attempt >= MAX_ATTEMPTS) return;
       extra = Math.min(MAX_EXTRA, extra + missing);
-      void setFlyoutSize(wanted() + extra, menu);
+      void setFlyoutSize(wanted() + extra, opened);
       timer = window.setTimeout(() => verify(attempt + 1), SETTLE_MS);
     };
 
     const report = () => {
-      void setFlyoutSize(wanted() + extra, menu);
+      void setFlyoutSize(wanted() + extra, opened);
       window.clearTimeout(timer);
       timer = window.setTimeout(() => verify(1), SETTLE_MS);
     };
@@ -61,15 +63,9 @@ export function useFlyoutSizing(
     const observer = new ResizeObserver(report);
     observer.observe(el);
 
-    const reopened = listen("flyout-view", () => {
-      extra = 0;
-      report();
-    });
-
     return () => {
       observer.disconnect();
       window.clearTimeout(timer);
-      void reopened.then((unlisten) => unlisten());
     };
-  }, [ref, flush, menu]);
+  }, [ref, flush, opened]);
 }
