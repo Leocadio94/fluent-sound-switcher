@@ -162,8 +162,8 @@ pub fn ensure_overlay_visible(app: tauri::AppHandle) -> Result<(), String> {
 
 /// Resizes the quick-switch flyout to fit its content (logical px height).
 #[tauri::command]
-pub fn set_flyout_size(app: tauri::AppHandle, height: f64, menu: bool) {
-    crate::flyout::set_size(&app, height, menu);
+pub fn set_flyout_size(app: tauri::AppHandle, height: f64, opened: u64) {
+    crate::flyout::set_size(&app, height, opened);
 }
 
 /// Hides the quick-switch flyout (after a device is picked).

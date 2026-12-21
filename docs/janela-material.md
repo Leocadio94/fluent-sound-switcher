@@ -77,6 +77,27 @@ CSS. Por isso, com o Acrílico ligado, **a janela passa a ser o card**:
   `hooks/useFlyoutSizing.ts` mede o viewport depois de cada pedido e pede a
   diferença (até 48 px, 3 tentativas), o que cobre qualquer causa.
 
+### Abertura sem salto
+
+O Windows anima a abertura da janela com um zoom de ~100 ms. Mudar o tamanho no
+meio dele é o que fazia a primeira abertura engasgar: medido, a troca rápida ia de
+352 a 304 e a 288 px de altura já visível, com tamanho e posição em passos
+separados. Por isso `flyout::open`:
+
+1. numera a abertura (`opened`) e manda o `flyout-view` com a janela escondida. A
+   largura vai junto: a janela ainda está na da face anterior, e medir nela
+   quebrava uma linha do menu a mais;
+2. espera a página devolver a altura dessa abertura (`set_flyout_size`). Leva
+   poucos milissegundos; passou de `LAYOUT_TIMEOUT` (150 ms), usa a última altura;
+3. posiciona de uma vez com `auxwin::set_client_rect` e só então mostra.
+
+`set_client_rect` recebe o retângulo da **área cliente** e soma a moldura
+escondida (8 px nas laterais e embaixo) que a sombra do sistema põe em volta. A
+página mede num layout effect, depois de renderizar a face nova: medir no próprio
+evento devolvia a altura da face anterior.
+
+A animação do Windows fica ligada de propósito: sem o redimensionamento, ela é lisa.
+
 Dentro do card, na troca rápida: setas, Home/End, Enter e Esc (o primeiro
 comando de seta é quem dá o foco, porque focar ao abrir desenharia um anel num
 clique de mouse), rodapé com as teclas e o atalho global de cada ação ao lado do

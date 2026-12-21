@@ -19,7 +19,7 @@ import type { ComponentType } from "react";
 
 import KeyChip from "../components/KeyChip";
 import { useFlyoutSizing } from "../hooks/useFlyoutSizing";
-import { useHotkeyHints } from "../hooks/useHotkeyHints";
+import type { Hotkeys } from "../lib/config";
 import { closeFlyout, trayMenuAction, type TrayMenuEntry } from "../lib/tauri";
 import { acrylicTint } from "../theme/acrylicTint";
 
@@ -40,6 +40,8 @@ const useStyles = makeStyles({
     border: "none",
     borderRadius: 0,
   },
+  // Fluent caps an item at 290 px, short of the window's own width.
+  item: { maxWidth: "none" },
   // Over Acrylic the entries carry no fill of their own, like the device list;
   // only the hover and keyboard focus draw one.
   itemFlush: {
@@ -63,15 +65,18 @@ const ICONS: Record<string, ComponentType> = {
 export default function TrayMenu({
   items,
   flush,
+  opened,
+  hotkeys,
 }: {
   items: TrayMenuEntry[];
   flush: boolean;
+  opened: number;
+  hotkeys: Hotkeys;
 }) {
   const styles = useStyles();
   const cardRef = useRef<HTMLDivElement>(null);
-  const hotkeys = useHotkeyHints();
 
-  useFlyoutSizing(cardRef, flush, true);
+  useFlyoutSizing(cardRef, flush, opened);
 
   // Arrow keys only move between entries once one has focus, and opening with
   // the mouse leaves none focused (focusing one would draw a ring on a click).
@@ -108,7 +113,7 @@ export default function TrayMenu({
           return (
             <MenuItem
               key={entry.id}
-              className={flush ? styles.itemFlush : undefined}
+              className={mergeClasses(styles.item, flush && styles.itemFlush)}
               icon={Icon ? <Icon /> : undefined}
               secondaryContent={hotkey ? <KeyChip>{hotkey}</KeyChip> : undefined}
               onClick={() => void trayMenuAction(entry.id)}

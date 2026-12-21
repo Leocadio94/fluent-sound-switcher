@@ -31,13 +31,15 @@ de saída (0.8.0).
   tela pelo desenvolvedor). A janela vira o card e o DWM desenha canto e sombra;
   ver `janela-material.md`.
 
-## Visto ao refazer as screenshots
+## Menus da bandeja
 
-- **Animações de entrada e saída dos menus da bandeja inconsistentes**, vistas
-  pelo desenvolvedor na 0.9.1 (2026-11-29). Falta descrever o que difere: qual
-  menu (troca rápida ou clique direito), se é a entrada ou a saída, e se depende
-  do Acrílico (que não anima, ver `janela-material.md`). Tem relação com o item
-  "Animação de saída" em "Para você testar à mão".
+- **Ícone do item sob o mouse.** O `MenuItem` do Fluent web tinge o ícone com a cor
+  de destaque e o preenche; o menu do Windows 11 não faz isso.
+- **Saída com Acrílico** continua instantânea de propósito (`janela-material.md`),
+  enquanto a entrada tem a animação do sistema. Se incomodar, avaliar.
+- **Abertura sem resposta da página.** Em uma sessão de teste a página não devolveu a
+  altura e os menus abriram pela última conhecida, em ~160 ms. Não se repetiu nas 27
+  aberturas seguintes; o log registra "no height from the page in time" (só em debug).
 
 ## Distribuição
 
@@ -70,6 +72,9 @@ Nada disto foi visto renderizado por quem escreveu o código.
   - o rodapé cabe nos 300 px, e os atalhos ao lado de "Saída", "Entrada" e do
     mutar não quebram a linha com atalhos longos;
   - a pílula do aparelho em uso, na lista e na troca rápida.
+- **Abrir a troca rápida e o menu em um monitor com outra escala** (125%, 150%): a
+  janela é posicionada em duas passadas para cobrir isso, mas só foi testado com os
+  dois monitores em 100%.
 - **Acrílico no flyout e no menu da bandeja**, o que ainda vale conferir:
   - o vidro aparece e a janela tem o tamanho do conteúdo, sem faixa transparente
     em volta nem corte embaixo;

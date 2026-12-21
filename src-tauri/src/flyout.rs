@@ -7,11 +7,12 @@
 //! WebView2 for the menu was not worth it.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Condvar, Mutex};
+use std::time::Duration;
 
 use serde::Serialize;
 use tauri::window::{Effect, EffectsBuilder};
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, Theme, WebviewWindow};
+use tauri::{AppHandle, Emitter, Manager, Theme, WebviewWindow};
 
 use crate::auxwin;
 use crate::tray::MenuEntry;
@@ -26,11 +27,9 @@ const MARGIN: f64 = 12.0;
 const DEFAULT_HEIGHT: f64 = 220.0;
 const MIN_HEIGHT: f64 = 64.0;
 
-/// Row and separator heights of the menu, only to size the window before the
-/// webview reports the real height, so it does not jump when it appears.
-const MENU_ROW: f64 = 32.0;
-const MENU_SEPARATOR: f64 = 9.0;
-const MENU_CHROME: f64 = 24.0;
+/// How long an open waits for the page to report its height before showing the
+/// window at the last known one. The page normally answers within a few frames.
+const LAYOUT_TIMEOUT: Duration = Duration::from_millis(150);
 
 /// Where the window sits.
 #[derive(Clone, Copy)]
@@ -43,21 +42,39 @@ enum Anchor {
 
 static ANCHOR: Mutex<Anchor> = Mutex::new(Anchor::Corner);
 
-/// Height the device list had last time, so reopening it does not flash at the
-/// height of the menu that used the window in between.
+/// Last height each face reported, for an open the page does not answer in time.
 static CORNER_HEIGHT: Mutex<f64> = Mutex::new(DEFAULT_HEIGHT);
+static MENU_HEIGHT: Mutex<f64> = Mutex::new(DEFAULT_HEIGHT);
+
+/// Number of the current open. The page echoes it with every height, so a report
+/// from the face the window already left is told apart and dropped.
+static OPENED: AtomicU64 = AtomicU64::new(0);
+
+/// The newest open whose height has arrived.
+static LAID_OUT: Mutex<u64> = Mutex::new(0);
+static LAID_OUT_CHANGED: Condvar = Condvar::new();
 
 /// What the frontend should draw. Sent on every open: the webview is suspended
 /// while hidden and cannot tell which face it was left showing.
 ///
 /// `flush` means the window is the card: with Acrylic the system paints the
 /// backdrop, the corners and the shadow, so the page drops its own margin,
-/// shadow and fill.
+/// shadow and fill. `width` is the window's width for this face: the page lays out
+/// at it while the hidden window may still have the other face's.
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 enum View<'a> {
-    Devices { flush: bool },
-    Menu { items: &'a [MenuEntry], flush: bool },
+    Devices {
+        opened: u64,
+        width: f64,
+        flush: bool,
+    },
+    Menu {
+        opened: u64,
+        width: f64,
+        items: &'a [MenuEntry],
+        flush: bool,
+    },
 }
 
 /// The user asked for Acrylic on the floating menus (`floatingAcrylic`).
@@ -138,6 +155,8 @@ pub fn configure(app: &AppHandle) {
         auxwin::reassert_topmost(&window);
         let _ = window.set_skip_taskbar(true);
         auxwin::apply_overlay_exstyle(&window);
+        // Ahead of the first open, which would otherwise pay for the restyling.
+        style_window(app, &window, acrylic_active());
 
         let blurred = window.clone();
         window.on_window_event(move |event| {
@@ -157,15 +176,16 @@ pub fn toggle(app: &AppHandle) {
     if window.is_visible().unwrap_or(false) && !DISMISSING.load(Ordering::SeqCst) {
         dismiss(&window);
     } else {
-        set_anchor(Anchor::Corner);
-        let height = CORNER_HEIGHT.lock().map_or(DEFAULT_HEIGHT, |h| *h);
         let flush = acrylic_active();
-        // Sent on both sides of the show: before, so the right face is already
-        // drawn when the window appears; after, because a webview that was
-        // suspended may only take it once it is visible.
-        let _ = window.emit("flyout-view", &View::Devices { flush });
-        present(app, &window, height, flush);
-        let _ = window.emit("flyout-view", &View::Devices { flush });
+        let opened = begin_open(Anchor::Corner);
+        let view = View::Devices {
+            opened,
+            width: WIDTH,
+            flush,
+        };
+        if !open(app, &window, opened, &view, flush) {
+            return;
+        }
         // The webview is suspended while hidden and may have missed live
         // events, so re-push the current device + mute state on open.
         let _ = window.emit("device-changed", ());
@@ -185,24 +205,60 @@ pub fn show_menu(app: &AppHandle, cursor: (f64, f64)) {
         return;
     };
     let items = crate::tray::menu_entries(app);
-    set_anchor(Anchor::Cursor(cursor.0, cursor.1));
     let flush = acrylic_active();
-    // Both sides of the show, as in `toggle`.
-    let _ = window.emit(
-        "flyout-view",
-        &View::Menu {
-            items: &items,
-            flush,
-        },
-    );
-    present(app, &window, estimated_menu_height(&items, flush), flush);
-    let _ = window.emit(
-        "flyout-view",
-        &View::Menu {
-            items: &items,
-            flush,
-        },
-    );
+    let opened = begin_open(Anchor::Cursor(cursor.0, cursor.1));
+    let view = View::Menu {
+        opened,
+        width: MENU_WIDTH,
+        items: &items,
+        flush,
+    };
+    open(app, &window, opened, &view, flush);
+}
+
+/// Starts a new open at `anchor` and returns its number.
+fn begin_open(anchor: Anchor) -> u64 {
+    set_anchor(anchor);
+    OPENED.fetch_add(1, Ordering::SeqCst) + 1
+}
+
+/// Draws `view` while the window is still hidden and reveals it at its final
+/// size. Windows animates the reveal, and resizing in the middle of that is what
+/// made the first open stutter.
+///
+/// Blocks for up to `LAYOUT_TIMEOUT`, so never call it on the main thread, which
+/// is the one that delivers the height. Returns false when a newer open took over.
+/// @see docs/janela-material.md
+fn open(app: &AppHandle, window: &WebviewWindow, opened: u64, view: &View, flush: bool) -> bool {
+    let _ = window.emit("flyout-view", view);
+    if !wait_for_layout(opened) {
+        log::debug!("flyout: no height from the page in time; using the last one");
+    }
+    if OPENED.load(Ordering::SeqCst) != opened {
+        return false;
+    }
+    present(app, window, flush);
+    // Again, because a webview that was suspended may only take it once visible.
+    let _ = window.emit("flyout-view", view);
+    true
+}
+
+/// Waits for the page to report the height of `opened`; false on a timeout.
+fn wait_for_layout(opened: u64) -> bool {
+    let Ok(laid_out) = LAID_OUT.lock() else {
+        return false;
+    };
+    LAID_OUT_CHANGED
+        .wait_timeout_while(laid_out, LAYOUT_TIMEOUT, |latest| *latest < opened)
+        .is_ok_and(|(_, wait)| !wait.timed_out())
+}
+
+/// Where the current face keeps its last height.
+fn height_of(anchor: Anchor) -> &'static Mutex<f64> {
+    match anchor {
+        Anchor::Corner => &CORNER_HEIGHT,
+        Anchor::Cursor(..) => &MENU_HEIGHT,
+    }
 }
 
 /// Gives the window the look this open asks for: Acrylic with the system's own
@@ -250,11 +306,11 @@ fn style_window(app: &AppHandle, window: &WebviewWindow, acrylic: bool) {
 }
 
 /// Sizes, positions and reveals the window, then takes focus.
-fn present(app: &AppHandle, window: &WebviewWindow, height: f64, acrylic: bool) {
+fn present(app: &AppHandle, window: &WebviewWindow, acrylic: bool) {
     GENERATION.fetch_add(1, Ordering::SeqCst);
     DISMISSING.store(false, Ordering::SeqCst);
     style_window(app, window, acrylic);
-    place(app, window, height);
+    place(app, window);
     let _ = window.show();
     let _ = window.set_focus();
     // Re-assert the band on every open: a session unlock can have dropped the
@@ -287,44 +343,34 @@ pub fn recover(app: &AppHandle) {
 
 /// Resizes the flyout to its content height (logical px) and repositions it.
 ///
-/// `for_menu` says which face is reporting. The other face can still be mounted
-/// for a moment after the window switched, and its stale height must not resize
-/// the window it no longer owns.
-pub fn set_size(app: &AppHandle, height: f64, for_menu: bool) {
+/// `opened` is the open the page drew that height for; an older one is a face the
+/// window has already left, and must not resize it.
+pub fn set_size(app: &AppHandle, height: f64, opened: u64) {
     let Some(window) = app.get_webview_window(FLYOUT_LABEL) else {
         return;
     };
-    if for_menu != matches!(anchor(), Anchor::Cursor(..)) {
+    if opened != OPENED.load(Ordering::SeqCst) {
         return;
     }
-    if matches!(anchor(), Anchor::Corner) {
-        if let Ok(mut remembered) = CORNER_HEIGHT.lock() {
-            *remembered = height;
+    if let Ok(mut remembered) = height_of(anchor()).lock() {
+        *remembered = height;
+    }
+    if let Ok(mut latest) = LAID_OUT.lock() {
+        if *latest < opened {
+            *latest = opened;
+            LAID_OUT_CHANGED.notify_all();
         }
     }
-    place(app, &window, height);
-}
-
-fn estimated_menu_height(items: &[MenuEntry], flush: bool) -> f64 {
-    let separators = items
-        .iter()
-        .filter(|e| matches!(e, MenuEntry::Separator))
-        .count() as f64;
-    // The 16 px the card keeps around itself for its shadow are gone when flush.
-    let chrome = if flush {
-        MENU_CHROME - 16.0
-    } else {
-        MENU_CHROME
-    };
-    (items.len() as f64 - separators) * MENU_ROW + separators * MENU_SEPARATOR + chrome
+    place(app, &window);
 }
 
 /// Sizes and positions the window on the monitor it is about to land on.
 ///
 /// Both use that monitor's scale: the window's own is the one of wherever it
 /// last was, which is the wrong DPI the first time it opens on another screen.
-fn place(app: &AppHandle, window: &WebviewWindow, height_logical: f64) {
+fn place(app: &AppHandle, window: &WebviewWindow) {
     let anchor = anchor();
+    let height = height_of(anchor).lock().map_or(DEFAULT_HEIGHT, |h| *h);
     let area = match anchor {
         Anchor::Corner => auxwin::work_area(app, &crate::config::overlay_monitor(app)),
         // The menu belongs to the screen that holds the clicked tray icon,
@@ -338,11 +384,7 @@ fn place(app: &AppHandle, window: &WebviewWindow, height_logical: f64) {
     };
     let scale = area.scale;
     let bounds = (area.left, area.top, area.right, area.bottom);
-    let size = (
-        width_for(anchor) * scale,
-        height_logical.max(MIN_HEIGHT) * scale,
-    );
-    let _ = window.set_size(PhysicalSize::new(size.0 as u32, size.1 as u32));
+    let size = (width_for(anchor) * scale, height.max(MIN_HEIGHT) * scale);
     let (x, y) = match anchor {
         Anchor::Corner => {
             let margin = MARGIN * scale;
@@ -353,7 +395,9 @@ fn place(app: &AppHandle, window: &WebviewWindow, height_logical: f64) {
         }
         Anchor::Cursor(cx, cy) => menu_origin((cx, cy), size, bounds),
     };
-    let _ = window.set_position(PhysicalPosition::new(x, y));
+    let (left, top) = (x.round() as i32, y.round() as i32);
+    let (width, height) = (size.0.round() as i32, size.1.round() as i32);
+    auxwin::set_client_rect(window, (left, top, left + width, top + height));
 }
 
 /// Top-left corner for a menu of `size` opened at `cursor`, inside `bounds`

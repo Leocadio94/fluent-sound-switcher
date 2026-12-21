@@ -22,9 +22,10 @@ Picture).
 - **Tauri plugins**: `store` (config), `global-shortcut`, `notification`,
   `autostart`, `updater` (signed auto-update via GitHub Releases; pubkey in
   `tauri.conf.json`, private key kept outside the repo at `~/.tauri/`), `log`.
-- **Why not GPUI** (native Rust UI, no WebView): evaluated and rejected —
-  `docs/decisions/0001-manter-tauri-em-vez-de-gpui.md`. Re-read it before
-  proposing a UI-framework migration.
+- **Why not GPUI or WinUI 3** (native UI, no WebView): evaluated and rejected —
+  `docs/decisions/0001-manter-tauri-em-vez-de-gpui.md`, and
+  `0002-refinar-o-tauri-e-observar-o-winui.md` for the measurements and what has
+  to change first. Re-read both before proposing a UI-framework migration.
 - **Package manager**: pnpm. **Identifier**: `com.fluentsoundswitcher.app`
   (config at `%APPDATA%/com.fluentsoundswitcher.app/config.json`).
 - **pnpm is pinned by range** in `devEngines.packageManager` (`>=12 <13`,
@@ -317,6 +318,13 @@ cargo test --manifest-path src-tauri/Cargo.toml
   this mode (the glass cannot follow the content); `dismiss` hides at once. The
   window theme is pinned from the config on each open (`theme_preference`), and
   handed back to the system when Acrylic goes off.
+- **Never resize the flyout window after showing it on open.** Windows animates
+  the reveal, and a resize in the middle of it is a visible stutter.
+  `flyout::open` sends the view while hidden, waits for the page to report the
+  height for that `opened` number, places with `auxwin::set_client_rect` (one
+  step, hidden frame included) and only then shows. It blocks, and the height
+  arrives on the main thread, so never call it from there. See
+  `docs/janela-material.md`.
 - Window controls called from the webview (`minimize`, `toggleMaximize`,
   `close`, and `data-tauri-drag-region`) need explicit permissions —
   `core:default` does not include them. They live in

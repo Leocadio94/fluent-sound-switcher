@@ -225,6 +225,94 @@ pub fn apply_overlay_exstyle(window: &WebviewWindow) {
 #[cfg(not(windows))]
 pub fn apply_overlay_exstyle(_window: &WebviewWindow) {}
 
+/// `(left, top, right, bottom)` in physical screen pixels.
+type Edges = (i32, i32, i32, i32);
+
+/// Moves and sizes a window in one step so that its *client area* lands on
+/// `target`.
+///
+/// `set_size` followed by `set_position` is two visible steps, and an undecorated
+/// window with a system shadow carries a hidden frame that shifts both.
+/// @see docs/janela-material.md
+#[cfg(windows)]
+pub fn set_client_rect(window: &WebviewWindow, target: Edges) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER};
+
+    let Ok(raw) = window.hwnd() else {
+        log::warn!("no HWND for the aux window; cannot place it");
+        return;
+    };
+    let hwnd = HWND(raw.0);
+    // Twice: landing on a monitor with another DPI makes Windows rescale the
+    // window, and only the second call sticks.
+    for _ in 0..2 {
+        let Some((outer, client)) = window_edges(hwnd) else {
+            log::warn!("could not read the aux window's rectangle");
+            return;
+        };
+        if client == target {
+            return;
+        }
+        let (left, top, right, bottom) = outer_edges(target, outer, client);
+        // SAFETY: plain call on a window that lives as long as the process.
+        let placed = unsafe {
+            SetWindowPos(
+                hwnd,
+                None,
+                left,
+                top,
+                right - left,
+                bottom - top,
+                SWP_NOZORDER | SWP_NOACTIVATE,
+            )
+        };
+        if let Err(e) = placed {
+            log::warn!("could not place the aux window: {e}");
+            return;
+        }
+    }
+}
+
+#[cfg(not(windows))]
+pub fn set_client_rect(_window: &WebviewWindow, _target: Edges) {}
+
+/// The window's outer and client rectangles, both in screen pixels.
+#[cfg(windows)]
+fn window_edges(hwnd: windows::Win32::Foundation::HWND) -> Option<(Edges, Edges)> {
+    use windows::Win32::Foundation::{POINT, RECT};
+    use windows::Win32::Graphics::Gdi::ClientToScreen;
+    use windows::Win32::UI::WindowsAndMessaging::{GetClientRect, GetWindowRect};
+
+    let (mut outer, mut client, mut origin) = (RECT::default(), RECT::default(), POINT::default());
+    // SAFETY: the out-pointers are live locals of the right types.
+    unsafe {
+        GetWindowRect(hwnd, &mut outer).ok()?;
+        GetClientRect(hwnd, &mut client).ok()?;
+        ClientToScreen(hwnd, &mut origin).ok().ok()?;
+    }
+    Some((
+        (outer.left, outer.top, outer.right, outer.bottom),
+        (
+            origin.x,
+            origin.y,
+            origin.x + client.right,
+            origin.y + client.bottom,
+        ),
+    ))
+}
+
+/// The outer rectangle that puts the client area on `target`, given the frame
+/// the window has right now.
+fn outer_edges(target: Edges, outer: Edges, client: Edges) -> Edges {
+    (
+        target.0 - (client.0 - outer.0),
+        target.1 - (client.1 - outer.1),
+        target.2 + (outer.2 - client.2),
+        target.3 + (outer.3 - client.3),
+    )
+}
+
 /// Asks DWM for the Windows 11 rounded corners on an undecorated window. An
 /// Acrylic backdrop fills the whole window rectangle and ignores the page's
 /// `border-radius`, so the corners have to come from the system.
@@ -304,7 +392,7 @@ pub fn reassert_topmost(_window: &WebviewWindow) {}
 
 #[cfg(test)]
 mod tests {
-    use super::anchor_point;
+    use super::{anchor_point, outer_edges};
 
     /// The primary monitor of a real dual-screen setup: 2560x1440 with a 66px
     /// taskbar.
@@ -360,6 +448,26 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn the_hidden_frame_is_added_around_the_client_area() {
+        // The frame measured on an undecorated window with a system shadow.
+        let outer = (100, 100, 436, 341);
+        let client = (108, 101, 428, 333);
+        assert_eq!(
+            outer_edges((500, 600, 820, 832), outer, client),
+            (492, 599, 828, 840)
+        );
+    }
+
+    #[test]
+    fn a_frameless_window_is_placed_as_is() {
+        let rect = (0, 0, 300, 220);
+        assert_eq!(outer_edges(SECONDARY_RECT, rect, rect), SECONDARY_RECT);
+    }
+
+    /// Negative coordinates, as on a monitor above the primary.
+    const SECONDARY_RECT: (i32, i32, i32, i32) = (313, -1080, 613, -860);
 
     #[test]
     fn left_and_right_anchors_hug_their_edges() {

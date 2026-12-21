@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 the project follows phased iterations (see `README.md`).
 
+## [Unreleased]
+
+### Fixed
+
+- A troca rápida e o menu de clique direito da bandeja engasgavam ao abrir: a
+  janela aparecia e só depois mudava de tamanho e de lugar, no meio da animação
+  do Windows. Agora ela só aparece quando já está no tamanho certo.
+- No menu de clique direito, o realce do item não ia até a borda da caixa.
+- Com o Acrílico ligado, a troca rápida ficava 8 px mais perto da borda direita da
+  tela do que devia, e o menu, 8 px à direita do clique.
+
 ## [0.9.2] - 2026-11-30
 
 ### Fixed

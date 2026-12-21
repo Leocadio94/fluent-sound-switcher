@@ -17,6 +17,6 @@ export function useHotkeyHints(): Hotkeys {
   }, []);
 
   useEffect(reload, [reload]);
-  useTauriEvent("flyout-opened", reload, [reload]);
+  useTauriEvent("flyout-view", reload, [reload]);
   return hotkeys;
 }
