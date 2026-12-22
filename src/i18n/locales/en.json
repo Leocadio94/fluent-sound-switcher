@@ -77,9 +77,10 @@
   "muteIndicator": {
     "allDevices": "Mute all microphones",
     "allDevicesHint": "The shortcut mutes every active microphone, not just the default one. Covers apps pinned to a specific microphone. A microphone plugged in while muted comes in muted.",
-    "callShortcut": "Also trigger the Windows call mute",
-    "callShortcutHint": "Sends Win+Alt+K too, so Teams mutes itself. It is a toggle and its state cannot be read: if you mute from the app's own button, the two end up inverted. Only works in apps that integrate the feature.",
+    "callShortcut": "In a Teams meeting, mute only Teams",
+    "callShortcutHint": "The shortcut uses Teams' own mute (Win+Alt+K) and the app shows the real meeting state. Other apps can still hear the microphone. Outside a meeting, it mutes in Windows. Works with the Teams desktop app in Portuguese or English.",
     "mode": "When to show",
+    "inMeetingHint": "To have the shortcut mute and unmute Teams too, turn on “In a Teams meeting, mute only Teams”.",
     "position": "Position",
     "style": "Style",
     "styles": {
@@ -90,6 +91,7 @@
       "always": "Always",
       "mutedOnly": "Only when muted",
       "unmutedOnly": "Only when live",
+      "inMeeting": "In a Teams meeting",
       "hidden": "Never"
     },
     "muted": "Microphone muted",

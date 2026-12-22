@@ -109,7 +109,8 @@ cargo test --manifest-path src-tauri/Cargo.toml
     (`IAudioEndpointVolumeCallback` on the default output), `bluetooth.rs`
     (paired BT audio devices: list via `BluetoothAPIs`, connect/disconnect via
     the driver's `KSPROPSETID_BtAudio` one-shot property), `mod.rs`
-    (`ensure_com`, `cycle_default`). `sessions.rs` (per-app) not built yet.
+    (`ensure_com`, `cycle_default`), `sessions.rs` (which process is recording;
+    per-app volume is not built yet).
   - Windows: `overlay.rs` (mute indicator), `banner.rs` (switch banner),
     `flyout.rs` (tray quick-switch + the right-click menu) — all
     transparent/topmost/click-through;
@@ -128,7 +129,8 @@ cargo test --manifest-path src-tauri/Cargo.toml
     the Windows endpoint icon → RGBA), `mute.rs` (central mute state),
     `notify.rs` (toast/banner/sound), `hotkeys.rs` (global shortcuts),
     `gamepad.rs` (XInput polling for gamepad shortcuts),
-    `callmute.rs` (opt-in Win+Alt+K after a mic mute, via `SendInput`),
+    `teams.rs` (finds a Teams meeting and reads its mic button),
+    `callmute.rs` (mutes Teams through Win+Alt+K and confirms on that button),
     `cli.rs` (subcommands), `config.rs` (reads the store file), `commands.rs`,
     `logging.rs` (log plugin + "open log folder"), `lib.rs` (builder/setup),
     `main.rs` (CLI dispatch then `run`).
@@ -380,12 +382,23 @@ cargo test --manifest-path src-tauri/Cargo.toml
 - **Mic mute scope** (`mute::toggle_mic` is the one toggle inside the app —
   hotkey, tray, gamepad and the UI command all go through it; the CLI is a
   separate process and does not update the tray): `micMuteAllDevices` mutes every
-  active capture endpoint, `micMuteCallShortcut` also sends Win+Alt+K. Both are
-  re-read from the config on every toggle. `set_mute` resolves by id and ignores
+  active capture endpoint; `micMuteCallShortcut` mutes only Teams during a Teams
+  meeting. Both are re-read from the config. `set_mute` resolves by id and ignores
   the flow, so anything that targets an arbitrary id must check it is a capture
   endpoint first (`audio::set_capture_mute`) or it mutes a speaker. The call
   shortcut is the one place the app injects input, deliberately opt-in; the
   gamepad poller still never does. See `docs/mic-mute-scope.md`.
+- **The mic has two mutes during a Teams meeting** (`mute::MicState`: `windows` and
+  `teams`). `mute::current` is what the user sees, muted if *either* is; anything
+  that writes to an endpoint must use `mic_state().windows`, or a Teams mute
+  sticks to the device after the meeting. `callmute.rs` works towards a target:
+  never send the chord without re-reading the state after the keys are up, and
+  never reopen Windows before the button confirms. The button's text names the
+  *next* action and is matched by whole words ("desativar" contains "ativar").
+  `mute::publish_mic` must not hold a lock: it waits on the main thread. Teams opens
+  the Windows mute by itself when a call starts with its mic open, so a mute read
+  while joining is not the user's choice (`mute::was_opened_elsewhere`). Wrap any
+  new code that changes a mic endpoint in `mute::begin_change`.
 - **The flyout window lives suspended between opens and never sees a setting
   or favorite changed in the main window.** Whatever it reads from the config
   must reload on the `flyout-opened` event (`useFavorites`; `usePersistedConfig`

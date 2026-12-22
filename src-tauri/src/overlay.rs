@@ -101,6 +101,17 @@ fn volume_until() -> &'static AtomicU64 {
     U.get_or_init(|| AtomicU64::new(0))
 }
 
+/// Whether the mute indicator shows, per the `muteIndicator.mode` setting.
+fn is_visible(mode: &str, muted: bool, in_meeting: bool) -> bool {
+    match mode {
+        "always" => true,
+        "mutedOnly" => muted,
+        "unmutedOnly" => !muted,
+        config::INDICATOR_IN_MEETING => in_meeting,
+        _ => false,
+    }
+}
+
 /// Shows/hides the overlay using the stored config (mute toggles, startup).
 pub fn update(app: &AppHandle, muted: bool) {
     update_with(app, muted, &config::mute_indicator(app));
@@ -116,12 +127,8 @@ pub fn update_with(app: &AppHandle, muted: bool, cfg: &MuteIndicator) {
     // set it up again.
     volume_until().store(0, Ordering::SeqCst);
 
-    let visible = match cfg.mode.as_str() {
-        "always" => true,
-        "mutedOnly" => muted,
-        "unmutedOnly" => !muted,
-        _ => false,
-    };
+    let in_meeting = crate::mute::mic_state(app).teams.is_some();
+    let visible = is_visible(&cfg.mode, muted, in_meeting);
 
     let payload = OverlayState {
         kind: "mute",
@@ -269,4 +276,29 @@ fn emit_state(app: &AppHandle, window: &WebviewWindow, payload: OverlayState) ->
     });
 
     generation_id
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_visible;
+
+    #[test]
+    fn the_meeting_mode_ignores_whether_the_mic_is_muted() {
+        for muted in [true, false] {
+            assert!(is_visible("inMeeting", muted, true));
+            assert!(!is_visible("inMeeting", muted, false));
+        }
+    }
+
+    #[test]
+    fn the_other_modes_ignore_the_meeting() {
+        for in_meeting in [true, false] {
+            assert!(is_visible("always", false, in_meeting));
+            assert!(is_visible("mutedOnly", true, in_meeting));
+            assert!(!is_visible("mutedOnly", false, in_meeting));
+            assert!(is_visible("unmutedOnly", false, in_meeting));
+            assert!(!is_visible("unmutedOnly", true, in_meeting));
+            assert!(!is_visible("hidden", true, in_meeting));
+        }
+    }
 }

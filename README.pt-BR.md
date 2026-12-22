@@ -73,8 +73,8 @@ tela cheia.
 ### Volume e mudo
 
 - Controle de volume no aparelho em uso, e em qualquer outro com um clique.
-- Mute o microfone ou a saída. O mudo do microfone pode valer para todos os microfones ativos ao mesmo tempo, e também pode apertar o atalho de mudo de chamadas do Windows (Win+Alt+K) para o Teams acompanhar ([detalhes](docs/mic-mute-scope.md), em inglês).
-- Indicador de mudo na tela: sempre, só quando mutado, só quando ativo ou nunca.
+- Mute o microfone ou a saída. O mudo do microfone pode valer para todos os microfones ativos ao mesmo tempo, e em reunião do Teams pode mutar só o Teams e mostrar o estado real da reunião ([detalhes](docs/mic-mute-scope.md)).
+- Indicador de mudo na tela: sempre, só quando mutado, só quando ativo, só em reunião do Teams ou nunca.
 - Volume na tela, no estilo do que o Windows mostra.
 
 ### Por cima dos jogos em tela cheia

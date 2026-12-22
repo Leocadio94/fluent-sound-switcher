@@ -20,6 +20,7 @@ mod notify;
 mod overlay;
 mod power;
 mod shell;
+mod teams;
 mod tray;
 mod updater;
 
@@ -122,6 +123,8 @@ pub fn run() {
             }
             // Read the real mic state and sync the tray icon + overlay.
             mute::refresh(handle);
+            // Follow the mute of a Teams meeting, when the option is on.
+            teams::start(handle);
             // Watch for device arrivals/removals: mirror external default
             // changes into the GUI and optionally auto-switch on connect.
             audio::events::start(handle);

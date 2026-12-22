@@ -52,11 +52,14 @@ impl Default for HotkeyConfig {
     }
 }
 
+/// The indicator mode that shows it only during a Teams meeting.
+pub const INDICATOR_IN_MEETING: &str = "inMeeting";
+
 /// On-screen mute indicator (overlay) preferences.
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct MuteIndicator {
-    /// "always" | "mutedOnly" | "unmutedOnly" | "hidden".
+    /// "always" | "mutedOnly" | "unmutedOnly" | "inMeeting" | "hidden".
     pub mode: String,
     /// "topCenter" | "bottomCenter" | "topLeft" | "topRight" | "bottomLeft" | "bottomRight".
     pub position: String,
@@ -224,6 +227,12 @@ pub fn mute_indicator(app: &AppHandle) -> MuteIndicator {
         .unwrap_or_default()
 }
 
+/// Whether something needs to know about Teams meetings: the mute itself, or an
+/// indicator that only shows during one.
+pub fn follows_teams(app: &AppHandle) -> bool {
+    mic_mute_call_shortcut(app) || mute_indicator(app).mode == INDICATOR_IN_MEETING
+}
+
 /// Notification preferences, falling back to defaults when unset.
 pub fn notifications(app: &AppHandle) -> NotificationConfig {
     read(app)
@@ -309,8 +318,8 @@ pub fn mic_mute_all(app: &AppHandle) -> bool {
     mic_mute_all_from(&read(app))
 }
 
-/// Whether toggling the microphone mute also sends the Windows call-mute
-/// shortcut (Win+Alt+K). Opt-in: see `callmute.rs`.
+/// Whether the microphone mute acts on Teams alone during a Teams meeting.
+/// Opt-in: see `teams.rs` and `callmute.rs`.
 pub fn mic_mute_call_shortcut(app: &AppHandle) -> bool {
     read(app)
         .get("micMuteCallShortcut")

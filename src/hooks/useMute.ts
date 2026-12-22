@@ -24,9 +24,10 @@ export function useMute(): UseMute {
   useTauriEvent<boolean>("mic-mute-changed", (event) => setMuted(event.payload));
 
   const toggle = useCallback(() => {
-    void toggleMicMute()
-      .then(setMuted)
-      .catch((e) => console.error("could not toggle the mic mute", e));
+    // The answer can be older than the event, so only the event sets the state.
+    toggleMicMute().catch((e) =>
+      console.error("could not toggle the mic mute", e),
+    );
   }, []);
 
   return { muted, toggle };

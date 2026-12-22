@@ -250,7 +250,7 @@ unsafe fn collect(
 }
 
 /// Reads a COM-allocated wide string into an owned `String` and frees it.
-unsafe fn take_pwstr(p: PWSTR) -> Option<String> {
+pub(super) unsafe fn take_pwstr(p: PWSTR) -> Option<String> {
     if p.is_null() {
         return None;
     }
