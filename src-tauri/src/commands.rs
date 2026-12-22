@@ -220,7 +220,7 @@ pub fn toggle_device_mute(
     // Keep the central state in step when the target was a default endpoint.
     if device_id.is_none() {
         if direction == "input" {
-            crate::mute::apply(&app, muted);
+            crate::mute::apply_windows(&app, muted);
         } else {
             crate::mute::apply_output(&app, muted);
         }
@@ -248,10 +248,10 @@ pub fn get_output_muted() -> Result<bool, String> {
     audio::is_muted(None, "output").map_err(|e| e.to_string())
 }
 
-/// Reads whether the default microphone is currently muted.
+/// Whether the microphone shows as muted, in Windows or in a Teams meeting.
 #[tauri::command]
-pub fn get_mic_muted() -> Result<bool, String> {
-    audio::is_mic_muted().map_err(|e| e.to_string())
+pub fn get_mic_muted(app: tauri::AppHandle) -> bool {
+    crate::mute::current(&app)
 }
 
 /// Re-registers the global shortcuts from the provided bindings. Called by the

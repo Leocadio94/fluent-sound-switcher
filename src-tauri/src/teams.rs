@@ -183,6 +183,7 @@ fn run(app: AppHandle) {
     crate::audio::ensure_com();
     let mut watcher = Watcher::default();
     let mut meeting = None;
+    let mut windows_checked = None;
     loop {
         let state = if crate::config::mic_mute_call_shortcut(&app) {
             watcher.poll()
@@ -194,7 +195,17 @@ fn run(app: AppHandle) {
             let edge = if state.is_some() { "detected" } else { "ended" };
             log::info!("Teams meeting {edge}");
         }
+        if state != meeting {
+            crate::mute::set_teams(&app, state);
+        }
         meeting = state;
+        // Shows a mute made outside the app, e.g. by the CLI.
+        if state.is_some() && is_due(windows_checked) {
+            if let Ok(muted) = crate::audio::is_mic_muted() {
+                crate::mute::observe_windows(&app, muted);
+            }
+            windows_checked = Some(Instant::now());
+        }
         thread::sleep(if state.is_some() {
             READ_INTERVAL
         } else {

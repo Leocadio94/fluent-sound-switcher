@@ -2,23 +2,47 @@
 //! the on-screen overlay and the frontend all stay in sync.
 //!
 //! There are two independent states: the microphone (what the tray icon and the
-//! mute overlay have always shown) and the default output. This used to hold a
-//! single flag, which left output mute nowhere to live.
+//! mute overlay have always shown) and the default output. During a Teams meeting
+//! the microphone has two mutes of its own, see [`MicState`].
 
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use tauri::{AppHandle, Emitter, Manager};
 
-/// Last known mute status of the default capture and render endpoints.
+/// The microphone's mutes. `teams` is `None` outside a meeting.
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub struct MicState {
+    pub windows: bool,
+    pub teams: Option<bool>,
+}
+
+impl MicState {
+    /// What the user sees: nobody hears them if either side is muted.
+    pub fn shown(self) -> bool {
+        self.windows || self.teams == Some(true)
+    }
+}
+
+/// Last known mute status of the microphone and of the default output.
 #[derive(Default)]
 pub struct MuteState {
-    mic: AtomicBool,
+    mic: Mutex<MicState>,
     output: AtomicBool,
 }
 
-/// The last applied microphone mute state.
+fn lock_mic(state: &MuteState) -> MutexGuard<'_, MicState> {
+    state.mic.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Both microphone mutes, for callers that must tell them apart.
+pub fn mic_state(app: &AppHandle) -> MicState {
+    *lock_mic(&app.state::<MuteState>())
+}
+
+/// Whether the microphone shows as muted.
 pub fn current(app: &AppHandle) -> bool {
-    app.state::<MuteState>().mic.load(Ordering::Relaxed)
+    mic_state(app).shown()
 }
 
 /// The last applied output mute state.
@@ -26,13 +50,49 @@ pub fn current_output(app: &AppHandle) -> bool {
     app.state::<MuteState>().output.load(Ordering::Relaxed)
 }
 
-/// Propagates a microphone mute state to the tray, overlay and frontend.
-pub fn apply(app: &AppHandle, muted: bool) {
-    app.state::<MuteState>().mic.store(muted, Ordering::Relaxed);
-    crate::tray::set_mute_icon(app, muted);
-    crate::overlay::update(app, muted);
-    if let Err(e) = app.emit("mic-mute-changed", muted) {
-        log::warn!("could not emit mic-mute-changed: {e}");
+/// Changes the microphone state, returning whether what is shown changed.
+fn update_mic(app: &AppHandle, change: impl FnOnce(&mut MicState)) -> bool {
+    let state = app.state::<MuteState>();
+    let mut mic = lock_mic(&state);
+    let before = mic.shown();
+    change(&mut mic);
+    mic.shown() != before
+}
+
+/// Stores the Windows mute and always propagates, even when nothing changed.
+pub fn apply_windows(app: &AppHandle, muted: bool) {
+    update_mic(app, |mic| mic.windows = muted);
+    publish_mic(app);
+}
+
+/// Stores a Windows mute that was only read, propagating it if it shows.
+pub fn observe_windows(app: &AppHandle, muted: bool) {
+    if update_mic(app, |mic| mic.windows = muted) {
+        publish_mic(app);
+    }
+}
+
+/// Stores the mute of the Teams meeting, `None` when there is no meeting.
+pub fn set_teams(app: &AppHandle, teams: Option<bool>) {
+    if update_mic(app, |mic| mic.teams = teams) {
+        publish_mic(app);
+    }
+}
+
+/// Propagates the microphone state to the tray, overlay and frontend.
+fn publish_mic(app: &AppHandle) {
+    loop {
+        let muted = current(app);
+        crate::tray::set_mute_icon(app, muted);
+        crate::overlay::update(app, muted);
+        if let Err(e) = app.emit("mic-mute-changed", muted) {
+            log::warn!("could not emit mic-mute-changed: {e}");
+        }
+        // Another thread may have published a newer state in the middle. Not a
+        // lock: these calls wait on the main thread, which also publishes.
+        if current(app) == muted {
+            return;
+        }
     }
 }
 
@@ -66,7 +126,7 @@ pub fn toggle_mic(app: &AppHandle) -> windows::core::Result<bool> {
     } else {
         crate::audio::toggle_mic_mute()?
     };
-    apply(app, muted);
+    apply_windows(app, muted);
     crate::callmute::trigger(app);
     Ok(muted)
 }
@@ -89,7 +149,8 @@ pub fn sync_arrived_mic(app: &AppHandle, device_id: &str) {
     if !crate::config::mic_mute_all(app) {
         return;
     }
-    let muted = current(app);
+    // Not `current`: a mute that lives in Teams must not stick to the endpoint.
+    let muted = mic_state(app).windows;
     match crate::audio::set_capture_mute(device_id, muted) {
         Ok(true) => {
             log::info!("set the microphone that just arrived to muted={muted} ({device_id})")
@@ -110,7 +171,7 @@ pub fn toggle_output(app: &AppHandle) {
 /// Reads the real hardware mute states and propagates them (startup / refresh).
 pub fn refresh(app: &AppHandle) {
     match crate::audio::is_mic_muted() {
-        Ok(muted) => apply(app, muted),
+        Ok(muted) => apply_windows(app, muted),
         Err(e) => log::error!("could not read the mic mute state: {e}"),
     }
     refresh_output(app);
@@ -131,5 +192,20 @@ pub fn refresh_output(app: &AppHandle) {
             }
         }
         Err(e) => log::warn!("could not read the output mute state: {e}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::MicState;
+
+    #[test]
+    fn shows_muted_when_either_side_is() {
+        let shown = |windows, teams| MicState { windows, teams }.shown();
+        assert!(!shown(false, None));
+        assert!(shown(true, None));
+        assert!(!shown(false, Some(false)));
+        assert!(shown(false, Some(true)));
+        assert!(shown(true, Some(false)));
     }
 }
