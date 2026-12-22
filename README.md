@@ -221,6 +221,10 @@ Still to come:
 - Microsoft Store, which also signs the package.
 - Per-app audio profiles *(experimental)*.
 
+Under consideration, nothing decided yet: push to talk, a sound on mute and unmute,
+keeping a reconnecting Bluetooth headset from taking over as the default, muting when
+the PC locks, and switching to the headset when a Teams meeting starts.
+
 What already shipped, version by version, is in the [CHANGELOG](CHANGELOG.md).
 
 ## Build from source
