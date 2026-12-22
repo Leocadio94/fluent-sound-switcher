@@ -51,6 +51,7 @@ o Win+Alt+K não é enviado. O porquê está na
   depois que o botão confirmar. O Teams abre o microfone do Windows ao iniciar a
   chamada com o microfone dele aberto (medido: 0,05 s depois do início). O app
   desfaz isso até a reunião ser detectada, no máximo 3 vezes por gravação.
+- **Sair da reunião:** quem sai mudo continua mudo, agora no Windows.
 - **Indicador só em reunião:** o modo `inMeeting` usa a mesma detecção e funciona
   também com a opção desligada; nesse caso o atalho continua mutando o Windows.
 
@@ -58,7 +59,10 @@ o Win+Alt+K não é enviado. O porquê está na
 
 - O estado vem do texto do botão, que diz a **próxima** ação: "Ativar mudo" é
   microfone aberto. Só português e inglês são entendidos. Em outro idioma, ou se o
-  Teams mudar o botão, o app muta no Windows e deixa um aviso no log.
+  Teams mudar o botão, o app muta no Windows e deixa uma nota no log.
+- Com duas chamadas ao mesmo tempo, o Windows recusa o Win+Alt+K ("Várias chamadas
+  estão usando seu microfone"). Mutar cai no mudo do Windows; para abrir, é preciso
+  usar o botão do Teams.
 - Só o Teams para desktop. No navegador, vale o mudo do Windows.
 
 ### Medido em 22/12/2026 (Teams 26334, Windows 11 build 26300)
@@ -69,6 +73,8 @@ o Win+Alt+K não é enviado. O porquê está na
 | Janela compacta aberta | legível, 3 mudanças |
 | Outra janela em primeiro plano | legível, 2 mudanças |
 | 84 s mudo | captura do Teams ativa o tempo todo |
+| Teams em inglês | "Mute mic" e "Unmute mic", entendidos |
+| Entrar com o Windows mudo e o Teams aberto | o Windows voltou a mudo em 0,12 s; o Teams ficou mudo |
 
 ## Alternativas descartadas
 

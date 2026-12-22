@@ -18,7 +18,8 @@ the project follows phased iterations (see `README.md`).
   atalho muta só o Teams, e os outros apps continuam ouvindo o microfone. Fora de
   reunião, muta no Windows e não envia mais Win+Alt+K. Quem já usava a opção
   continua com ela ligada. Funciona com o Teams para desktop em português ou inglês.
-- Mutar pelo botão do Teams durante a reunião aparece na bandeja e no indicador.
+- Mutar pelo botão do Teams durante a reunião aparece na bandeja e no indicador, e
+  quem sai da reunião mudo continua mudo.
 
 ### Fixed
 

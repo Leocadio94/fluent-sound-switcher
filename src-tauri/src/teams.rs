@@ -26,7 +26,7 @@ const READ_INTERVAL: Duration = Duration::from_millis(150);
 const LOST_GRACE: Duration = Duration::from_secs(2);
 const RESCAN_INTERVAL: Duration = Duration::from_secs(5);
 const NEW_WINDOW_SETTLE: Duration = Duration::from_secs(10);
-const UNREADABLE_WARNING: Duration = Duration::from_secs(10);
+const UNREADABLE_NOTE: Duration = Duration::from_secs(10);
 const TOGGLE_SETTLE: Duration = Duration::from_millis(50);
 /// Per recording, so the app never fights over the mute without end.
 const MAX_UNDONE: u32 = 3;
@@ -166,7 +166,7 @@ struct Watcher {
     windows_changed: Option<Instant>,
     searched: Option<Instant>,
     unreadable_since: Option<Instant>,
-    warned: bool,
+    noted: bool,
 }
 
 fn is_due(last: Option<Instant>) -> bool {
@@ -196,7 +196,7 @@ impl Watcher {
             button = self.search();
             self.searched = Some(Instant::now());
         }
-        self.warn_if_unreadable(button);
+        self.note_if_unreadable(button);
         let state = self.tracker.observe(Instant::now(), self.capturing, button);
         if state.is_none() && !self.capturing {
             self.reader = None;
@@ -213,19 +213,25 @@ impl Watcher {
         self.reader.as_mut()?.search(&self.windows)
     }
 
-    /// Covers a Teams language or version whose button we cannot read.
-    fn warn_if_unreadable(&mut self, button: Option<bool>) {
+    /// Leaves a trace of a Teams language or version whose button we cannot read.
+    fn note_if_unreadable(&mut self, button: Option<bool>) {
         if !self.capturing || button.is_some() {
             self.unreadable_since = None;
-            self.warned = self.warned && self.capturing;
+            self.noted = self.noted && self.capturing;
             return;
         }
         let since = *self.unreadable_since.get_or_insert_with(Instant::now);
-        if !self.warned && since.elapsed() >= UNREADABLE_WARNING {
-            log::warn!("Teams is recording but its mic button cannot be read; muting in Windows");
-            self.warned = true;
+        if !self.noted && since.elapsed() >= UNREADABLE_NOTE {
+            // Also true on the join screen, which has no such button.
+            log::info!("Teams is recording but shows no mic button we can read");
+            self.noted = true;
         }
     }
+}
+
+/// Whether the meeting that just ended had the user muted.
+fn left_muted(before: Option<bool>, now: Option<bool>) -> bool {
+    before == Some(true) && now.is_none()
 }
 
 /// Teams opens the Windows mute when a call starts with its own mic open, which
@@ -272,6 +278,13 @@ fn run(app: AppHandle) {
         if state.is_some() != meeting.is_some() {
             let edge = if state.is_some() { "detected" } else { "ended" };
             log::info!("Teams meeting {edge}");
+        }
+        // Before dropping the Teams state, so the mic never shows as open. A
+        // pending press already knows what it wants.
+        if mutes_teams && left_muted(meeting, state) && !crate::callmute::is_busy() {
+            if let Err(e) = crate::mute::set_windows(&app, true) {
+                log::error!("could not keep the mic muted after the meeting: {e}");
+            }
         }
         if state != meeting {
             crate::mute::set_teams(&app, state);
@@ -384,6 +397,14 @@ mod tests {
         assert!(!opened_by_teams(true, false, false));
         // Outside a join, an open mic is somebody's choice.
         assert!(!opened_by_teams(false, muted_by_us, false));
+    }
+
+    #[test]
+    fn only_a_meeting_left_muted_passes_its_mute_on() {
+        assert!(left_muted(Some(true), None));
+        assert!(!left_muted(Some(false), None));
+        assert!(!left_muted(None, None));
+        assert!(!left_muted(Some(true), Some(false)));
     }
 
     #[test]

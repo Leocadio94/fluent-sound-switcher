@@ -47,7 +47,9 @@ Windows estiver mudo. Mutar pelo botão do Teams aparece no app.
 **Entrar já mudo no Windows:** passa o mudo para o Teams e só reabre o Windows
 depois que o botão confirmar.
 
-**Fim da reunião:** volta a valer só o estado do Windows, que está aberto.
+**Fim da reunião:** quem sai mudo continua mudo: o app muta no Windows. Quem sai
+aberto continua aberto. (A primeira versão reabria o microfone; o teste em reunião
+mostrou que isso surpreende.)
 
 **Envio do Win+Alt+K:** um por vez. Toques durante a espera só trocam o alvo e, ao
 soltar as teclas, sai no máximo um envio, se o Teams ainda estiver diferente do
