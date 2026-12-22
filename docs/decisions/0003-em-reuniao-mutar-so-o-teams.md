@@ -1,7 +1,7 @@
 # 0003: em reunião do Teams, mutar só o Teams
 
 - **Data:** 2026-12-22
-- **Status:** proposta, aguardando aprovação
+- **Status:** aceita
 
 ## Contexto
 
