@@ -28,16 +28,18 @@ impl MicState {
 #[derive(Default)]
 pub struct MuteState {
     mic: Mutex<MicState>,
+    /// Muted on top of the usual scope, see [`mute_teams_mics`].
+    teams_mics: Mutex<Vec<String>>,
     output: AtomicBool,
 }
 
-fn lock_mic(state: &MuteState) -> MutexGuard<'_, MicState> {
-    state.mic.lock().unwrap_or_else(PoisonError::into_inner)
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// Both microphone mutes, for callers that must tell them apart.
 pub fn mic_state(app: &AppHandle) -> MicState {
-    *lock_mic(&app.state::<MuteState>())
+    *lock(&app.state::<MuteState>().mic)
 }
 
 /// Whether the microphone shows as muted.
@@ -53,7 +55,7 @@ pub fn current_output(app: &AppHandle) -> bool {
 /// Changes the microphone state, returning whether what is shown changed.
 fn update_mic(app: &AppHandle, change: impl FnOnce(&mut MicState)) -> bool {
     let state = app.state::<MuteState>();
-    let mut mic = lock_mic(&state);
+    let mut mic = lock(&state.mic);
     let before = mic.shown();
     change(&mut mic);
     mic.shown() != before
@@ -137,19 +139,56 @@ pub fn toggle_mic(app: &AppHandle) -> windows::core::Result<bool> {
     } else {
         crate::audio::toggle_mic_mute()?
     };
+    if !muted {
+        reopen_teams_mics(app);
+    }
     apply_windows(app, muted);
     Ok(muted)
 }
 
-/// Sets the Windows mute, with the same scope as [`toggle_mic`].
+/// Sets the Windows mute on behalf of a Teams meeting: the usual scope, plus the
+/// microphone Teams is really using.
 pub fn set_windows(app: &AppHandle, muted: bool) -> windows::core::Result<()> {
     if crate::config::mic_mute_all(app) {
         crate::audio::set_all_mics_mute(muted)?;
     } else {
         crate::audio::set_mic_mute(muted)?;
     }
+    if muted {
+        mute_teams_mics(app);
+    } else {
+        reopen_teams_mics(app);
+    }
     apply_windows(app, muted);
     Ok(())
+}
+
+/// Teams can be pinned to a microphone that is not the default one. Remembers
+/// which ones were open, so that only those are opened again.
+fn mute_teams_mics(app: &AppHandle) {
+    let mics = match crate::audio::mics_used_by(crate::teams::TEAMS_EXE) {
+        Ok(mics) => mics,
+        Err(e) => return log::warn!("could not find the microphone Teams uses: {e}"),
+    };
+    for id in mics {
+        if !matches!(crate::audio::is_muted(Some(&id), "input"), Ok(false)) {
+            continue;
+        }
+        match crate::audio::set_capture_mute(&id, true) {
+            Ok(true) => lock(&app.state::<MuteState>().teams_mics).push(id),
+            Ok(false) => {}
+            Err(e) => log::warn!("could not mute the microphone Teams uses: {e}"),
+        }
+    }
+}
+
+fn reopen_teams_mics(app: &AppHandle) {
+    let mics = std::mem::take(&mut *lock(&app.state::<MuteState>().teams_mics));
+    for id in mics {
+        if let Err(e) = crate::audio::set_capture_mute(&id, false) {
+            log::warn!("could not reopen the microphone Teams uses: {e}");
+        }
+    }
 }
 
 /// Toggles the microphone mute, logging a failure instead of returning it.

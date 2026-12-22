@@ -101,112 +101,133 @@ impl Queue {
 
 static QUEUE: Mutex<Queue> = Mutex::new(Queue::new());
 
-fn queue() -> MutexGuard<'static, Queue> {
-    QUEUE.lock().unwrap_or_else(PoisonError::into_inner)
+fn lock(queue: &Mutex<Queue>) -> MutexGuard<'_, Queue> {
+    queue.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// Flips the microphone during a meeting, given the state the user sees.
 pub fn toggle(app: &AppHandle, shown: bool) {
-    if queue().toggle(shown) {
+    if lock(&QUEUE).toggle(shown) {
         start_worker(app);
     }
 }
 
 /// Moves a Windows mute into the meeting that just started.
 pub fn hand_over(app: &AppHandle) {
-    if queue().hand_over() {
+    if lock(&QUEUE).hand_over() {
         start_worker(app);
     }
 }
 
 /// Whether a change is still being applied.
 pub fn is_busy() -> bool {
-    queue().target().is_some()
+    lock(&QUEUE).target().is_some()
 }
 
 fn start_worker(app: &AppHandle) {
-    let app = app.clone();
-    tauri::async_runtime::spawn_blocking(move || work(&app));
+    let mic = LiveMic(app.clone());
+    tauri::async_runtime::spawn_blocking(move || work(&QUEUE, &mic));
 }
 
-fn work(app: &AppHandle) {
-    loop {
-        let Some(target) = queue().target() else {
-            return;
-        };
-        let progressed = match next_step(target, crate::mute::mic_state(app)) {
-            Step::Done => false,
-            Step::OpenWindows => set_windows(app, false),
-            Step::MuteWindows => set_windows(app, true),
-            Step::SendChord => send_and_confirm(app),
-        };
-        if !progressed && queue().finish(target) {
-            return;
-        }
+/// What the worker needs from the machine, so its decisions can be tested.
+trait Mic {
+    fn state(&self) -> MicState;
+    fn set_windows(&self, muted: bool) -> bool;
+    /// Waits for the user's keys to be up. `false` when they never were.
+    fn wait_for_release(&self) -> bool;
+    fn send_chord(&self);
+    /// Waits for Teams to show `muted`, or for the meeting to end.
+    fn wait_for_teams(&self, muted: bool) -> bool;
+}
+
+struct LiveMic(AppHandle);
+
+impl Mic for LiveMic {
+    fn state(&self) -> MicState {
+        crate::mute::mic_state(&self.0)
     }
-}
 
-fn set_windows(app: &AppHandle, muted: bool) -> bool {
-    crate::mute::set_windows(app, muted)
-        .inspect_err(|e| log::error!("could not set the Windows mic mute to {muted}: {e}"))
-        .is_ok()
-}
+    fn set_windows(&self, muted: bool) -> bool {
+        crate::mute::set_windows(&self.0, muted)
+            .inspect_err(|e| log::error!("could not set the Windows mic mute to {muted}: {e}"))
+            .is_ok()
+    }
 
-/// Sends the chord if it is still needed once the keys are up. Returns whether
-/// to keep going; when Teams does not follow a mute, Windows is muted instead.
-fn send_and_confirm(app: &AppHandle) -> bool {
-    // The mute hotkey is usually still down here. Its Ctrl/Shift/Alt would
-    // merge into the chord and Windows would see a different shortcut.
-    let problem = if wait_for_release() {
-        let Some(target) = queue().target() else {
-            return false;
-        };
-        if next_step(target, crate::mute::mic_state(app)) != Step::SendChord {
-            return true;
-        }
+    fn wait_for_release(&self) -> bool {
+        poll_until(RELEASE_TIMEOUT, || {
+            !HELD_KEYS.iter().any(|&key| key_down(key))
+        })
+    }
+
+    fn send_chord(&self) {
         send_chord();
-        if wait_for_teams(app, target) {
-            return true;
-        }
-        "Teams did not follow Win+Alt+K"
-    } else {
-        "keys still held; Win+Alt+K not sent"
-    };
-    if queue().target() == Some(true) {
-        log::warn!("{problem}; muting in Windows");
-        set_windows(app, true);
-    } else {
-        log::warn!("{problem}; the microphone stays muted in Teams");
     }
-    false
+
+    fn wait_for_teams(&self, muted: bool) -> bool {
+        poll_until(CONFIRM_TIMEOUT, || self.state().teams != Some(!muted))
+    }
 }
 
-/// Waits for the button to show `muted`, or for the meeting to end.
-fn wait_for_teams(app: &AppHandle, muted: bool) -> bool {
-    let deadline = Instant::now() + CONFIRM_TIMEOUT;
-    while crate::mute::mic_state(app).teams == Some(!muted) {
+fn poll_until(timeout: Duration, ready: impl Fn() -> bool) -> bool {
+    let deadline = Instant::now() + timeout;
+    while !ready() {
         if Instant::now() >= deadline {
             return false;
         }
         std::thread::sleep(POLL);
     }
     true
+}
+
+fn work(queue: &Mutex<Queue>, mic: &impl Mic) {
+    loop {
+        let Some(target) = lock(queue).target() else {
+            return;
+        };
+        let settled = match next_step(target, mic.state()) {
+            Step::Done => Some(target),
+            Step::OpenWindows => (!mic.set_windows(false)).then_some(target),
+            Step::MuteWindows => (!mic.set_windows(true)).then_some(target),
+            Step::SendChord => send_and_confirm(queue, mic, target),
+        };
+        if settled.is_some_and(|target| lock(queue).finish(target)) {
+            return;
+        }
+    }
+}
+
+/// Sends the chord if it is still needed once the keys are up. Returns the
+/// target to give up on, or `None` to keep going.
+fn send_and_confirm(queue: &Mutex<Queue>, mic: &impl Mic, asked: bool) -> Option<bool> {
+    // The mute hotkey is usually still down here. Its Ctrl/Shift/Alt would
+    // merge into the chord and Windows would see a different shortcut.
+    let released = mic.wait_for_release();
+    let target = lock(queue).target()?;
+    if next_step(target, mic.state()) != Step::SendChord {
+        return None;
+    }
+    if released {
+        mic.send_chord();
+        if mic.wait_for_teams(target) {
+            return None;
+        }
+        log::warn!("Teams did not follow Win+Alt+K");
+    } else {
+        log::warn!("keys still held; Win+Alt+K not sent");
+    }
+    // The button stopped answering, so its state cannot drive another step
+    // towards muted: that step could be reopening Windows.
+    let latest = lock(queue).target()?;
+    if latest {
+        log::warn!("muting in Windows instead");
+        mic.set_windows(true);
+    }
+    (latest || !asked).then_some(latest)
 }
 
 fn key_down(key: VIRTUAL_KEY) -> bool {
     // The high bit of the returned state is "currently down".
     unsafe { GetAsyncKeyState(i32::from(key.0)) < 0 }
-}
-
-fn wait_for_release() -> bool {
-    let deadline = Instant::now() + RELEASE_TIMEOUT;
-    while HELD_KEYS.iter().any(|&key| key_down(key)) {
-        if Instant::now() >= deadline {
-            return false;
-        }
-        std::thread::sleep(POLL);
-    }
-    true
 }
 
 fn key_input((key, release): (VIRTUAL_KEY, bool)) -> INPUT {
@@ -244,6 +265,7 @@ fn send_chord() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::Cell;
 
     fn state(windows: bool, teams: Option<bool>) -> MicState {
         MicState { windows, teams }
@@ -311,5 +333,111 @@ mod tests {
         let pressed: Vec<_> = down.iter().map(|&(key, _)| key.0).collect();
         let released: Vec<_> = up.iter().rev().map(|&(key, _)| key.0).collect();
         assert_eq!(pressed, released);
+    }
+
+    type OnWait<'a> = Box<dyn Fn(&Cell<MicState>, bool) -> bool + 'a>;
+    type OnHold<'a> = Box<dyn Fn(&Cell<MicState>) + 'a>;
+
+    /// A machine whose keys, Teams and button behave as each test needs.
+    struct FakeMic<'a> {
+        state: Cell<MicState>,
+        keys_released: bool,
+        /// Runs in place of the wait for Teams; returns whether it confirmed.
+        teams: OnWait<'a>,
+        /// Runs while the keys are still held.
+        while_held: OnHold<'a>,
+        chords: Cell<u32>,
+    }
+
+    impl<'a> FakeMic<'a> {
+        fn new(state: MicState) -> Self {
+            Self {
+                state: Cell::new(state),
+                keys_released: true,
+                teams: Box::new(|state, muted| {
+                    let windows = state.get().windows;
+                    state.set(MicState {
+                        windows,
+                        teams: Some(muted),
+                    });
+                    true
+                }),
+                while_held: Box::new(|_| {}),
+                chords: Cell::new(0),
+            }
+        }
+    }
+
+    impl Mic for FakeMic<'_> {
+        fn state(&self) -> MicState {
+            self.state.get()
+        }
+        fn set_windows(&self, windows: bool) -> bool {
+            let teams = self.state.get().teams;
+            self.state.set(MicState { windows, teams });
+            true
+        }
+        fn wait_for_release(&self) -> bool {
+            (self.while_held)(&self.state);
+            self.keys_released
+        }
+        fn send_chord(&self) {
+            self.chords.set(self.chords.get() + 1);
+        }
+        fn wait_for_teams(&self, muted: bool) -> bool {
+            (self.teams)(&self.state, muted)
+        }
+    }
+
+    fn pressed(shown: bool) -> Mutex<Queue> {
+        let mut queue = Queue::default();
+        queue.toggle(shown);
+        Mutex::new(queue)
+    }
+
+    #[test]
+    fn a_hand_over_ends_with_only_teams_muted() {
+        let mut queue = Queue::default();
+        queue.hand_over();
+        let queue = Mutex::new(queue);
+        let mic = FakeMic::new(state(true, Some(false)));
+        work(&queue, &mic);
+        assert_eq!(mic.state(), state(false, Some(true)));
+        assert_eq!(mic.chords.get(), 1);
+    }
+
+    #[test]
+    fn windows_is_muted_when_teams_does_not_follow() {
+        let queue = pressed(false);
+        let mut mic = FakeMic::new(state(false, Some(false)));
+        mic.teams = Box::new(|_, _| false);
+        work(&queue, &mic);
+        assert_eq!(mic.state(), state(true, Some(false)));
+        assert_eq!(lock(&queue).target(), None);
+    }
+
+    #[test]
+    fn a_mute_asked_during_an_unanswered_open_stays_in_windows() {
+        let queue = pressed(true);
+        let mut mic = FakeMic::new(state(false, Some(true)));
+        // The button is stuck on "muted" and the user presses again meanwhile.
+        mic.teams = Box::new(|_, _| {
+            lock(&queue).toggle(true);
+            false
+        });
+        work(&queue, &mic);
+        assert!(mic.state().windows);
+        assert_eq!(lock(&queue).target(), None);
+    }
+
+    #[test]
+    fn muting_in_teams_while_holding_the_keys_is_enough() {
+        let queue = pressed(false);
+        let mut mic = FakeMic::new(state(false, Some(false)));
+        mic.keys_released = false;
+        mic.while_held = Box::new(|s| s.set(state(false, Some(true))));
+        work(&queue, &mic);
+        assert_eq!(mic.state(), state(false, Some(true)));
+        assert_eq!(mic.chords.get(), 0);
     }
 }

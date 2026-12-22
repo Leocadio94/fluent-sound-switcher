@@ -37,13 +37,16 @@ o Win+Alt+K não é enviado. O porquê está na
   antes de dar a reunião por encerrada; trocar de headset derruba a captura por um
   instante.
 - **Estado mostrado** (`mute::current`): mudo se o Teams ou o Windows estiver mudo.
-  Mutar pelo botão do Teams, pelo CLI ou pelo Windows aparece no app.
+  Mutar pelo botão do Teams, pelo CLI ou pelo Windows aparece no app. Com mais de
+  uma chamada, o Teams só conta como mudo se todos os botões encontrados estiverem.
 - **Envio** (`callmute.rs`): um por vez, com um alvo. Toques durante a espera só
   trocam o alvo. O envio espera Ctrl/Shift/Alt/Win/K serem soltos (até 5 s), porque
   sem isso o Windows veria outro atalho, e confere o resultado no botão.
 - **Na dúvida, mudo:** se o Teams não acompanhar um pedido de mudo em 1,5 s, ou as
   teclas não forem soltas, o app muta no Windows e registra no log. É o que acontece
-  também quando uma janela elevada em primeiro plano descarta a entrada (UIPI).
+  também quando uma janela elevada em primeiro plano descarta a entrada (UIPI). Esse
+  mudo cobre o microfone que o Teams estiver usando, mesmo que não seja o padrão, e
+  ao abrir só volta o que o app mutou.
 - **Entrar já mudo no Windows:** o mudo passa para o Teams, e o Windows só reabre
   depois que o botão confirmar.
 

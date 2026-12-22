@@ -15,7 +15,7 @@ use windows::Win32::UI::Accessibility::{
 };
 use windows::Win32::UI::WindowsAndMessaging::FindWindowExW;
 
-const TEAMS_EXE: &str = "ms-teams.exe";
+pub const TEAMS_EXE: &str = "ms-teams.exe";
 const MIC_BUTTON_ID: &str = "microphone-button";
 
 /// Pace of the meeting search, and of the slower checks during a meeting.
@@ -24,6 +24,8 @@ const READ_INTERVAL: Duration = Duration::from_millis(150);
 /// How long a meeting survives with only one of its two signals: swapping the
 /// headset drops the session, and closing the compact window drops the button.
 const LOST_GRACE: Duration = Duration::from_secs(2);
+const RESCAN_INTERVAL: Duration = Duration::from_secs(5);
+const NEW_WINDOW_SETTLE: Duration = Duration::from_secs(10);
 const UNREADABLE_WARNING: Duration = Duration::from_secs(10);
 /// A hung Teams must not hold the thread.
 const UIA_TIMEOUT_MS: u32 = 1000;
@@ -66,11 +68,31 @@ impl Tracker {
     }
 }
 
-/// The Teams microphone button, found through UI Automation.
+/// The state across every button found: a second call has its own, and one open
+/// microphone is enough for the user to be heard.
+fn combine(buttons: impl IntoIterator<Item = Option<bool>>) -> Option<bool> {
+    buttons
+        .into_iter()
+        .flatten()
+        .reduce(|all, muted| all && muted)
+}
+
+/// Whether to look for more buttons while one is already readable. A window that
+/// just appeared draws its button late; after that a search is only a safeguard.
+fn rescan_due(since_search: Duration, since_new_window: Duration) -> bool {
+    let pace = if since_new_window < NEW_WINDOW_SETTLE {
+        SEARCH_INTERVAL
+    } else {
+        RESCAN_INTERVAL
+    };
+    since_search >= pace
+}
+
+/// The Teams microphone buttons, found through UI Automation.
 struct ButtonReader {
     automation: IUIAutomation2,
     is_mic_button: IUIAutomationCondition,
-    button: Option<IUIAutomationElement>,
+    buttons: Vec<IUIAutomationElement>,
 }
 
 impl ButtonReader {
@@ -86,37 +108,47 @@ impl ButtonReader {
             Ok(Self {
                 automation,
                 is_mic_button,
-                button: None,
+                buttons: Vec::new(),
             })
         }
     }
 
-    /// Reads the button found earlier, forgetting it once it stops answering.
+    /// Reads the buttons found earlier, forgetting those that stopped answering.
     fn read(&mut self) -> Option<bool> {
-        let name = unsafe { self.button.as_ref()?.CurrentName() };
-        let muted = name.ok().and_then(|name| parse_button(&name.to_string()));
-        if muted.is_none() {
-            self.button = None;
-        }
-        muted
+        let mut states = Vec::with_capacity(self.buttons.len());
+        self.buttons.retain(|button| {
+            let name = unsafe { button.CurrentName() };
+            let muted = name.ok().and_then(|name| parse_button(&name.to_string()));
+            states.push(muted);
+            muted.is_some()
+        });
+        combine(states)
     }
 
-    fn find(&mut self) -> Option<bool> {
-        let mut window = HWND::default();
-        loop {
-            window = unsafe { FindWindowExW(None, window, w!("TeamsWebView"), None) }.ok()?;
-            self.button = unsafe {
+    fn search(&mut self, windows: &[isize]) -> Option<bool> {
+        self.buttons = windows
+            .iter()
+            .filter_map(|&window| unsafe {
                 self.automation
-                    .ElementFromHandle(window)
+                    .ElementFromHandle(HWND(window as *mut _))
                     .and_then(|root| root.FindFirst(TreeScope_Descendants, &self.is_mic_button))
                     .ok()
-            };
-            let muted = self.read();
-            if muted.is_some() {
-                return muted;
-            }
-        }
+            })
+            .collect();
+        self.read()
     }
+}
+
+/// The Teams windows, sorted so that a change of z-order is not a change.
+fn teams_windows() -> Vec<isize> {
+    let mut windows = Vec::new();
+    let mut last = HWND::default();
+    while let Ok(window) = unsafe { FindWindowExW(None, last, w!("TeamsWebView"), None) } {
+        windows.push(window.0 as isize);
+        last = window;
+    }
+    windows.sort_unstable();
+    windows
 }
 
 #[derive(Default)]
@@ -126,7 +158,9 @@ struct Watcher {
     /// its accessibility tree.
     reader: Option<ButtonReader>,
     capturing: bool,
-    session_checked: Option<Instant>,
+    checked: Option<Instant>,
+    windows: Vec<isize>,
+    windows_changed: Option<Instant>,
     searched: Option<Instant>,
     unreadable_since: Option<Instant>,
     warned: bool,
@@ -139,11 +173,23 @@ fn is_due(last: Option<Instant>) -> bool {
 impl Watcher {
     fn poll(&mut self) -> Option<bool> {
         let mut button = self.reader.as_mut().and_then(ButtonReader::read);
-        if button.is_none() || is_due(self.session_checked) {
-            self.capturing = crate::audio::is_capturing(TEAMS_EXE).unwrap_or(false);
-            self.session_checked = Some(Instant::now());
+        if button.is_none() || is_due(self.checked) {
+            self.capturing =
+                crate::audio::mics_used_by(TEAMS_EXE).is_ok_and(|mics| !mics.is_empty());
+            let windows = teams_windows();
+            if windows != self.windows {
+                self.windows = windows;
+                self.windows_changed = Some(Instant::now());
+            }
+            self.checked = Some(Instant::now());
         }
-        if self.capturing && button.is_none() && is_due(self.searched) {
+        let search = match (button, self.searched, self.windows_changed) {
+            (Some(_), Some(searched), Some(changed)) => {
+                rescan_due(searched.elapsed(), changed.elapsed())
+            }
+            _ => is_due(self.searched),
+        };
+        if self.capturing && search {
             button = self.search();
             self.searched = Some(Instant::now());
         }
@@ -161,7 +207,7 @@ impl Watcher {
                 .inspect_err(|e| log::warn!("could not start UI Automation: {e}"))
                 .ok();
         }
-        self.reader.as_mut()?.find()
+        self.reader.as_mut()?.search(&self.windows)
     }
 
     /// Covers a Teams language or version whose button we cannot read.
@@ -234,6 +280,23 @@ pub fn start(app: &AppHandle) {
 mod tests {
     use super::*;
 
+    /// Read-only look at the Teams on this machine. Run it during a meeting to
+    /// check the button text of another Teams version or language.
+    #[test]
+    #[ignore]
+    fn reads_the_running_teams() {
+        crate::audio::ensure_com();
+        let mut watcher = Watcher::default();
+        let started = Instant::now();
+        let state = watcher.poll();
+        println!(
+            "windows={} capturing={} state={state:?} in {:?}",
+            watcher.windows.len(),
+            watcher.capturing,
+            started.elapsed()
+        );
+    }
+
     #[test]
     fn the_button_offers_the_opposite_of_the_state() {
         assert_eq!(
@@ -253,6 +316,25 @@ mod tests {
         for name in ["", "Muted", "Ativar câmera", "Mikrofon stummschalten"] {
             assert_eq!(parse_button(name), None, "{name}");
         }
+    }
+
+    #[test]
+    fn with_several_calls_one_open_button_means_open() {
+        assert_eq!(combine([]), None);
+        assert_eq!(combine([None, None]), None);
+        assert_eq!(combine([None, Some(true)]), Some(true));
+        assert_eq!(combine([Some(true), Some(true)]), Some(true));
+        assert_eq!(combine([Some(true), Some(false)]), Some(false));
+    }
+
+    #[test]
+    fn a_new_window_is_searched_often_and_a_settled_one_rarely() {
+        let secs = Duration::from_secs;
+        assert!(rescan_due(secs(1), secs(0)));
+        assert!(rescan_due(secs(1), secs(9)));
+        assert!(!rescan_due(secs(1), secs(11)));
+        assert!(rescan_due(secs(5), secs(11)));
+        assert!(!rescan_due(Duration::from_millis(900), secs(0)));
     }
 
     #[test]
