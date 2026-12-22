@@ -48,7 +48,11 @@ o Win+Alt+K não é enviado. O porquê está na
   mudo cobre o microfone que o Teams estiver usando, mesmo que não seja o padrão, e
   ao abrir só volta o que o app mutou.
 - **Entrar já mudo no Windows:** o mudo passa para o Teams, e o Windows só reabre
-  depois que o botão confirmar.
+  depois que o botão confirmar. O Teams abre o microfone do Windows ao iniciar a
+  chamada com o microfone dele aberto (medido: 0,05 s depois do início). O app
+  desfaz isso até a reunião ser detectada, no máximo 3 vezes por gravação.
+- **Indicador só em reunião:** o modo `inMeeting` usa a mesma detecção e funciona
+  também com a opção desligada; nesse caso o atalho continua mutando o Windows.
 
 ### Limites
 

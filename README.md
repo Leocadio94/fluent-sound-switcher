@@ -72,7 +72,7 @@ volume display and the mute indicator are drawn above fullscreen games.
 
 - A volume slider on the device in use, and on any other device with one click.
 - Mute the microphone or the output. Mic mute can cover every active microphone at once, and in a Teams meeting it can mute only Teams and show the real meeting state ([details](docs/mic-mute-scope.md)).
-- An on-screen mute indicator: always, only when muted, only when live, or never.
+- An on-screen mute indicator: always, only when muted, only when live, only in a Teams meeting, or never.
 - An on-screen volume display, in the style of the one Windows shows.
 
 ### Over fullscreen games

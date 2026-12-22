@@ -60,6 +60,7 @@ export const MUTE_INDICATOR_MODES = [
   "always",
   "mutedOnly",
   "unmutedOnly",
+  "inMeeting",
   "hidden",
 ] as const;
 export type MuteIndicatorMode = (typeof MUTE_INDICATOR_MODES)[number];

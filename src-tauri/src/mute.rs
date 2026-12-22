@@ -52,13 +52,18 @@ pub fn current_output(app: &AppHandle) -> bool {
     app.state::<MuteState>().output.load(Ordering::Relaxed)
 }
 
+/// What the tray, the overlay and the page depend on.
+fn visible_part(mic: MicState) -> (bool, bool) {
+    (mic.shown(), mic.teams.is_some())
+}
+
 /// Changes the microphone state, returning whether what is shown changed.
 fn update_mic(app: &AppHandle, change: impl FnOnce(&mut MicState)) -> bool {
     let state = app.state::<MuteState>();
     let mut mic = lock(&state.mic);
-    let before = mic.shown();
+    let before = visible_part(*mic);
     change(&mut mic);
-    mic.shown() != before
+    visible_part(*mic) != before
 }
 
 /// Stores the Windows mute and always propagates, even when nothing changed.
@@ -74,6 +79,18 @@ pub fn observe_windows(app: &AppHandle, muted: bool) {
     }
 }
 
+/// Picks up a mute changed outside the app: the CLI, Windows itself, or Teams.
+pub fn follow_windows(app: &AppHandle) {
+    let known = mic_state(app).windows;
+    let Ok(muted) = crate::audio::is_mic_muted() else {
+        return;
+    };
+    // A toggle that ran during the read knows better than the value read.
+    if mic_state(app).windows == known {
+        observe_windows(app, muted);
+    }
+}
+
 /// Stores the mute of the Teams meeting, `None` when there is no meeting.
 pub fn set_teams(app: &AppHandle, teams: Option<bool>) {
     if update_mic(app, |mic| mic.teams = teams) {
@@ -84,7 +101,8 @@ pub fn set_teams(app: &AppHandle, teams: Option<bool>) {
 /// Propagates the microphone state to the tray, overlay and frontend.
 fn publish_mic(app: &AppHandle) {
     loop {
-        let muted = current(app);
+        let published = visible_part(mic_state(app));
+        let (muted, _) = published;
         crate::tray::set_mute_icon(app, muted);
         crate::overlay::update(app, muted);
         if let Err(e) = app.emit("mic-mute-changed", muted) {
@@ -92,7 +110,7 @@ fn publish_mic(app: &AppHandle) {
         }
         // Another thread may have published a newer state in the middle. Not a
         // lock: these calls wait on the main thread, which also publishes.
-        if current(app) == muted {
+        if visible_part(mic_state(app)) == published {
             return;
         }
     }
@@ -125,7 +143,7 @@ pub fn apply_output(app: &AppHandle, muted: bool) {
 /// The one entry point for the hotkey, the tray, the gamepad and the UI, so
 /// they cannot disagree about the scope.
 pub fn toggle_mic(app: &AppHandle) -> windows::core::Result<bool> {
-    if mic_state(app).teams.is_some() {
+    if mic_state(app).teams.is_some() && crate::config::mic_mute_call_shortcut(app) {
         // Best effort: without a default mic, Teams can still be muted.
         if let Ok(muted) = crate::audio::is_mic_muted() {
             observe_windows(app, muted);

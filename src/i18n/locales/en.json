@@ -90,6 +90,7 @@
       "always": "Always",
       "mutedOnly": "Only when muted",
       "unmutedOnly": "Only when live",
+      "inMeeting": "In a Teams meeting",
       "hidden": "Never"
     },
     "muted": "Microphone muted",

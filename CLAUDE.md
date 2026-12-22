@@ -395,7 +395,9 @@ cargo test --manifest-path src-tauri/Cargo.toml
   never send the chord without re-reading the state after the keys are up, and
   never reopen Windows before the button confirms. The button's text names the
   *next* action and is matched by whole words ("desativar" contains "ativar").
-  `mute::publish_mic` must not hold a lock: it waits on the main thread.
+  `mute::publish_mic` must not hold a lock: it waits on the main thread. Teams opens
+  the Windows mute by itself when a call starts with its mic open, so a mute read
+  while joining is not the user's choice (`teams::opened_by_teams`).
 - **The flyout window lives suspended between opens and never sees a setting
   or favorite changed in the main window.** Whatever it reads from the config
   must reload on the `flyout-opened` event (`useFavorites`; `usePersistedConfig`

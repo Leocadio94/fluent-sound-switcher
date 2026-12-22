@@ -52,11 +52,14 @@ impl Default for HotkeyConfig {
     }
 }
 
+/// The indicator mode that shows it only during a Teams meeting.
+pub const INDICATOR_IN_MEETING: &str = "inMeeting";
+
 /// On-screen mute indicator (overlay) preferences.
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct MuteIndicator {
-    /// "always" | "mutedOnly" | "unmutedOnly" | "hidden".
+    /// "always" | "mutedOnly" | "unmutedOnly" | "inMeeting" | "hidden".
     pub mode: String,
     /// "topCenter" | "bottomCenter" | "topLeft" | "topRight" | "bottomLeft" | "bottomRight".
     pub position: String,
@@ -222,6 +225,12 @@ pub fn mute_indicator(app: &AppHandle) -> MuteIndicator {
         .get("muteIndicator")
         .and_then(|v| serde_json::from_value(v.clone()).ok())
         .unwrap_or_default()
+}
+
+/// Whether something needs to know about Teams meetings: the mute itself, or an
+/// indicator that only shows during one.
+pub fn follows_teams(app: &AppHandle) -> bool {
+    mic_mute_call_shortcut(app) || mute_indicator(app).mode == INDICATOR_IN_MEETING
 }
 
 /// Notification preferences, falling back to defaults when unset.

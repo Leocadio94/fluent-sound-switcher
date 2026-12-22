@@ -6,6 +6,11 @@ the project follows phased iterations (see `README.md`).
 
 ## [Unreleased]
 
+### Added
+
+- **Indicador de mudo só em reunião do Teams** (Configurações → Mudo → Quando
+  mostrar): aparece durante a reunião, mudo ou aberto, e some quando ela acaba.
+
 ### Changed
 
 - **Em reunião do Teams, mutar só o Teams** (Configurações → Mudo): a opção que
@@ -17,6 +22,8 @@ the project follows phased iterations (see `README.md`).
 
 ### Fixed
 
+- Entrar em uma reunião com o microfone aberto na tela do Teams abria também o do
+  Windows, mesmo que você o tivesse mutado antes.
 - O app e o Teams terminavam em estados diferentes depois de mutar pelo botão do
   Teams, segurar o atalho por mais tempo ou apertá-lo várias vezes seguidas.
 
