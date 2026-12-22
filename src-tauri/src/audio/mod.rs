@@ -8,6 +8,7 @@ pub mod bluetooth;
 mod enumerator;
 pub mod events;
 mod policy;
+mod sessions;
 mod volume;
 pub mod volume_events;
 
@@ -15,6 +16,7 @@ pub use enumerator::{
     default_output, list_devices, resolve_endpoints, AudioDevice, ResolvedEndpoint,
 };
 pub use policy::set_default_device;
+pub use sessions::is_capturing;
 pub use volume::{
     get_volume, is_mic_muted, is_muted, set_all_mics_mute, set_capture_mute, set_mic_mute,
     set_volume, step_volume, toggle_all_mics_mute, toggle_mic_mute, toggle_mute,
