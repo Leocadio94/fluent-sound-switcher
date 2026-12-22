@@ -15,8 +15,8 @@ interface UseMicMute {
 }
 
 /**
- * How the microphone mute behaves. The backend re-reads both flags on every
- * toggle, so saving is all it takes to apply them.
+ * How the microphone mute behaves. The backend keeps re-reading both flags, so
+ * saving is all it takes to apply them.
  */
 export function useMicMute(): UseMicMute {
   const [allDevices, setAllDevicesState] = useState(false);

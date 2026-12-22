@@ -451,7 +451,7 @@ export async function saveMicMuteAll(value: boolean): Promise<void> {
   await store.set(MIC_MUTE_ALL_KEY, value);
 }
 
-/** Whether the mic mute also sends Win+Alt+K, the Windows call-mute shortcut. */
+/** Whether the mic mute acts on Teams alone during a Teams meeting. */
 export async function loadMicMuteCallShortcut(): Promise<boolean> {
   const store = await getStore();
   return boolOr(await store.get(MIC_MUTE_CALL_SHORTCUT_KEY), false);

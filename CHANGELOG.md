@@ -4,6 +4,22 @@ All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 the project follows phased iterations (see `README.md`).
 
+## [Unreleased]
+
+### Changed
+
+- **Em reunião do Teams, mutar só o Teams** (Configurações → Mudo): a opção que
+  acionava também o mudo de chamada do Windows agora detecta a reunião. Nela, o
+  atalho muta só o Teams, e os outros apps continuam ouvindo o microfone. Fora de
+  reunião, muta no Windows e não envia mais Win+Alt+K. Quem já usava a opção
+  continua com ela ligada. Funciona com o Teams para desktop em português ou inglês.
+- Mutar pelo botão do Teams durante a reunião aparece na bandeja e no indicador.
+
+### Fixed
+
+- O app e o Teams terminavam em estados diferentes depois de mutar pelo botão do
+  Teams, segurar o atalho por mais tempo ou apertá-lo várias vezes seguidas.
+
 ## [0.9.3] - 2026-12-21
 
 ### Fixed

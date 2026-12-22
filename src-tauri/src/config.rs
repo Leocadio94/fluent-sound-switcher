@@ -309,8 +309,8 @@ pub fn mic_mute_all(app: &AppHandle) -> bool {
     mic_mute_all_from(&read(app))
 }
 
-/// Whether toggling the microphone mute also sends the Windows call-mute
-/// shortcut (Win+Alt+K). Opt-in: see `callmute.rs`.
+/// Whether the microphone mute acts on Teams alone during a Teams meeting.
+/// Opt-in: see `teams.rs` and `callmute.rs`.
 pub fn mic_mute_call_shortcut(app: &AppHandle) -> bool {
     read(app)
         .get("micMuteCallShortcut")
