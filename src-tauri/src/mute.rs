@@ -5,7 +5,7 @@
 //! mute overlay have always shown) and the default output. During a Teams meeting
 //! the microphone has two mutes of its own, see [`MicState`].
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use tauri::{AppHandle, Emitter, Manager};
@@ -21,6 +21,45 @@ impl MicState {
     /// What the user sees: nobody hears them if either side is muted.
     pub fn shown(self) -> bool {
         self.windows || self.teams == Some(true)
+    }
+}
+
+/// Changes to a microphone mute still running. The endpoint changes before the
+/// stored state does, and a reader must not take that gap for someone else's.
+static CHANGES: AtomicUsize = AtomicUsize::new(0);
+
+pub struct ChangeGuard;
+
+impl Drop for ChangeGuard {
+    fn drop(&mut self) {
+        CHANGES.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+/// Marks a mute change as ours until the guard is dropped.
+pub fn begin_change() -> ChangeGuard {
+    CHANGES.fetch_add(1, Ordering::SeqCst);
+    ChangeGuard
+}
+
+/// What a press of the mute shortcut acts on.
+#[derive(Debug, PartialEq)]
+enum Press {
+    Teams,
+    Windows,
+    Nothing,
+}
+
+fn press_target(mic: MicState, mutes_teams: bool) -> Press {
+    match mic {
+        MicState { teams: Some(_), .. } if mutes_teams => Press::Teams,
+        // Teams is what mutes, and it is not ours to open: flipping Windows
+        // would only add a second mute.
+        MicState {
+            windows: false,
+            teams: Some(true),
+        } => Press::Nothing,
+        _ => Press::Windows,
     }
 }
 
@@ -74,6 +113,10 @@ pub fn apply_windows(app: &AppHandle, muted: bool) {
 
 /// Stores a Windows mute that was only read, propagating it if it shows.
 pub fn observe_windows(app: &AppHandle, muted: bool) {
+    if !muted {
+        // Someone else opened the mic; the extra ones must not stay behind.
+        reopen_teams_mics(app);
+    }
     if update_mic(app, |mic| mic.windows = muted) {
         publish_mic(app);
     }
@@ -85,10 +128,30 @@ pub fn follow_windows(app: &AppHandle) {
     let Ok(muted) = crate::audio::is_mic_muted() else {
         return;
     };
-    // A toggle that ran during the read knows better than the value read.
-    if mic_state(app).windows == known {
+    if is_settled(app, known) {
         observe_windows(app, muted);
     }
+}
+
+/// Whether nothing of ours touched the mute since `known` was read. Only valid
+/// when asked *after* reading the endpoint.
+fn is_settled(app: &AppHandle, known: bool) -> bool {
+    CHANGES.load(Ordering::SeqCst) == 0 && mic_state(app).windows == known
+}
+
+/// Whether a mute the app set was lifted by somebody else.
+pub fn was_opened_elsewhere(app: &AppHandle) -> bool {
+    if !mic_state(app).windows {
+        return false;
+    }
+    let mut opened = matches!(crate::audio::is_mic_muted(), Ok(false));
+    if !opened && crate::config::mic_mute_all(app) {
+        let mics = crate::audio::mics_used_by(crate::teams::TEAMS_EXE).unwrap_or_default();
+        opened = mics
+            .iter()
+            .any(|id| matches!(crate::audio::is_muted(Some(id), "input"), Ok(false)));
+    }
+    opened && is_settled(app, true)
 }
 
 /// Stores the mute of the Teams meeting, `None` when there is no meeting.
@@ -143,15 +206,21 @@ pub fn apply_output(app: &AppHandle, muted: bool) {
 /// The one entry point for the hotkey, the tray, the gamepad and the UI, so
 /// they cannot disagree about the scope.
 pub fn toggle_mic(app: &AppHandle) -> windows::core::Result<bool> {
-    if mic_state(app).teams.is_some() && crate::config::mic_mute_call_shortcut(app) {
-        // Best effort: without a default mic, Teams can still be muted.
-        if let Ok(muted) = crate::audio::is_mic_muted() {
-            observe_windows(app, muted);
+    match press_target(mic_state(app), crate::config::mic_mute_call_shortcut(app)) {
+        Press::Teams => {
+            // Best effort: without a default mic, Teams can still be muted.
+            follow_windows(app);
+            let shown = current(app);
+            crate::callmute::toggle(app, shown);
+            return Ok(shown);
         }
-        let shown = current(app);
-        crate::callmute::toggle(app, shown);
-        return Ok(shown);
+        Press::Nothing => {
+            log::info!("the mic is muted in Teams; the shortcut only controls Windows");
+            return Ok(current(app));
+        }
+        Press::Windows => {}
     }
+    let _change = begin_change();
     let muted = if crate::config::mic_mute_all(app) {
         crate::audio::toggle_all_mics_mute()?
     } else {
@@ -167,6 +236,7 @@ pub fn toggle_mic(app: &AppHandle) -> windows::core::Result<bool> {
 /// Sets the Windows mute on behalf of a Teams meeting: the usual scope, plus the
 /// microphone Teams is really using.
 pub fn set_windows(app: &AppHandle, muted: bool) -> windows::core::Result<()> {
+    let _change = begin_change();
     if crate::config::mic_mute_all(app) {
         crate::audio::set_all_mics_mute(muted)?;
     } else {
@@ -200,13 +270,13 @@ fn mute_teams_mics(app: &AppHandle) {
     }
 }
 
+/// Keeps the ones that are unplugged right now, to try again later: Windows
+/// remembers the mute of an endpoint that is away.
 fn reopen_teams_mics(app: &AppHandle) {
-    let mics = std::mem::take(&mut *lock(&app.state::<MuteState>().teams_mics));
-    for id in mics {
-        if let Err(e) = crate::audio::set_capture_mute(&id, false) {
-            log::warn!("could not reopen the microphone Teams uses: {e}");
-        }
-    }
+    let state = app.state::<MuteState>();
+    let mut mics = std::mem::take(&mut *lock(&state.teams_mics));
+    mics.retain(|id| !matches!(crate::audio::set_capture_mute(id, false), Ok(true)));
+    lock(&state.teams_mics).extend(mics);
 }
 
 /// Toggles the microphone mute, logging a failure instead of returning it.
@@ -249,7 +319,12 @@ pub fn toggle_output(app: &AppHandle) {
 /// Reads the real hardware mute states and propagates them (startup / refresh).
 pub fn refresh(app: &AppHandle) {
     match crate::audio::is_mic_muted() {
-        Ok(muted) => apply_windows(app, muted),
+        Ok(muted) => {
+            if !muted {
+                reopen_teams_mics(app);
+            }
+            apply_windows(app, muted);
+        }
         Err(e) => log::error!("could not read the mic mute state: {e}"),
     }
     refresh_output(app);
@@ -275,7 +350,19 @@ pub fn refresh_output(app: &AppHandle) {
 
 #[cfg(test)]
 mod tests {
-    use super::MicState;
+    use super::*;
+
+    #[test]
+    fn a_press_never_adds_a_second_mute() {
+        let press =
+            |windows, teams, mutes_teams| press_target(MicState { windows, teams }, mutes_teams);
+        assert_eq!(press(false, None, true), Press::Windows);
+        assert_eq!(press(false, Some(true), true), Press::Teams);
+        // Without the option only Windows is ours, and it is not what mutes.
+        assert_eq!(press(false, Some(true), false), Press::Nothing);
+        assert_eq!(press(true, Some(true), false), Press::Windows);
+        assert_eq!(press(false, Some(false), false), Press::Windows);
+    }
 
     #[test]
     fn shows_muted_when_either_side_is() {

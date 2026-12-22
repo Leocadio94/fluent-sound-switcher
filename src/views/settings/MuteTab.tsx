@@ -45,7 +45,14 @@ export default function MuteTab({ indicator, micMute, onChange }: MuteTabProps) 
           onChange={(_, d) => micMute.setCallShortcut(d.checked)}
         />
       </SettingRow>
-      <SettingRow label={t("muteIndicator.mode")}>
+      <SettingRow
+        label={t("muteIndicator.mode")}
+        hint={
+          indicator.mode === "inMeeting" && !micMute.callShortcut
+            ? t("muteIndicator.inMeetingHint")
+            : undefined
+        }
+      >
         <Dropdown
           value={t(`muteIndicator.modes.${indicator.mode}`)}
           selectedOptions={[indicator.mode]}

@@ -397,7 +397,8 @@ cargo test --manifest-path src-tauri/Cargo.toml
   *next* action and is matched by whole words ("desativar" contains "ativar").
   `mute::publish_mic` must not hold a lock: it waits on the main thread. Teams opens
   the Windows mute by itself when a call starts with its mic open, so a mute read
-  while joining is not the user's choice (`teams::opened_by_teams`).
+  while joining is not the user's choice (`mute::was_opened_elsewhere`). Wrap any
+  new code that changes a mic endpoint in `mute::begin_change`.
 - **The flyout window lives suspended between opens and never sees a setting
   or favorite changed in the main window.** Whatever it reads from the config
   must reload on the `flyout-opened` event (`useFavorites`; `usePersistedConfig`

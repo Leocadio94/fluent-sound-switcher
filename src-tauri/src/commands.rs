@@ -216,8 +216,15 @@ pub fn toggle_device_mute(
     device_id: Option<String>,
     direction: String,
 ) -> Result<bool, String> {
+    let _change = crate::mute::begin_change();
     let muted = audio::toggle_mute(device_id.as_deref(), &direction).map_err(|e| e.to_string())?;
     // Keep the central state in step when the target was a default endpoint.
+    // The device rows always send an id, even for the default one.
+    if device_id.is_some() && direction == "input" {
+        if let Ok(muted) = audio::is_mic_muted() {
+            crate::mute::observe_windows(&app, muted);
+        }
+    }
     if device_id.is_none() {
         if direction == "input" {
             crate::mute::apply_windows(&app, muted);

@@ -82,10 +82,10 @@ impl Queue {
         idle
     }
 
-    /// Targets muted unless the user already asked for something.
-    fn hand_over(&mut self) -> bool {
+    /// Targets `muted` unless the user already asked for something.
+    fn hand_over(&mut self, muted: bool) -> bool {
         let idle = self.target.is_none();
-        self.target.get_or_insert(true);
+        self.target.get_or_insert(muted);
         idle
     }
 
@@ -112,9 +112,9 @@ pub fn toggle(app: &AppHandle, shown: bool) {
     }
 }
 
-/// Moves a Windows mute into the meeting that just started.
-pub fn hand_over(app: &AppHandle) {
-    if lock(&QUEUE).hand_over() {
+/// Replaces a Windows mute by `muted` in the meeting that just started.
+pub fn hand_over(app: &AppHandle, muted: bool) {
+    if lock(&QUEUE).hand_over(muted) {
         start_worker(app);
     }
 }
@@ -321,7 +321,7 @@ mod tests {
     fn a_hand_over_never_overrides_a_press() {
         let mut queue = Queue::default();
         queue.toggle(true); // target: open
-        assert!(!queue.hand_over());
+        assert!(!queue.hand_over(true));
         assert_eq!(queue.target(), Some(false));
     }
 
@@ -398,12 +398,24 @@ mod tests {
     #[test]
     fn a_hand_over_ends_with_only_teams_muted() {
         let mut queue = Queue::default();
-        queue.hand_over();
+        queue.hand_over(true);
         let queue = Mutex::new(queue);
         let mic = FakeMic::new(state(true, Some(false)));
         work(&queue, &mic);
         assert_eq!(mic.state(), state(false, Some(true)));
         assert_eq!(mic.chords.get(), 1);
+    }
+
+    #[test]
+    fn a_meeting_that_was_only_lost_for_a_moment_keeps_what_teams_shows() {
+        let mut queue = Queue::default();
+        // Opened in Teams while the button could not be read.
+        queue.hand_over(false);
+        let queue = Mutex::new(queue);
+        let mic = FakeMic::new(state(true, Some(false)));
+        work(&queue, &mic);
+        assert_eq!(mic.state(), state(false, Some(false)));
+        assert_eq!(mic.chords.get(), 0);
     }
 
     #[test]

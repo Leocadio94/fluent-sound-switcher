@@ -27,7 +27,6 @@ const LOST_GRACE: Duration = Duration::from_secs(2);
 const RESCAN_INTERVAL: Duration = Duration::from_secs(5);
 const NEW_WINDOW_SETTLE: Duration = Duration::from_secs(10);
 const UNREADABLE_NOTE: Duration = Duration::from_secs(10);
-const TOGGLE_SETTLE: Duration = Duration::from_millis(50);
 /// Per recording, so the app never fights over the mute without end.
 const MAX_UNDONE: u32 = 3;
 /// A hung Teams must not hold the thread.
@@ -175,8 +174,15 @@ fn is_due(last: Option<Instant>) -> bool {
 
 impl Watcher {
     fn poll(&mut self) -> Option<bool> {
+        let known_buttons = self.reader.as_ref().map_or(0, |r| r.buttons.len());
         let mut button = self.reader.as_mut().and_then(ButtonReader::read);
-        if button.is_none() || is_due(self.checked) {
+        // One call's button may be gone while another's still answers.
+        let lost_one = self
+            .reader
+            .as_ref()
+            .is_some_and(|r| r.buttons.len() < known_buttons);
+        let meeting_at_risk = button.is_none() && self.tracker.muted.is_some();
+        if meeting_at_risk || is_due(self.checked) {
             self.capturing =
                 crate::audio::mics_used_by(TEAMS_EXE).is_ok_and(|mics| !mics.is_empty());
             let windows = teams_windows();
@@ -192,7 +198,7 @@ impl Watcher {
             }
             _ => is_due(self.searched),
         };
-        if self.capturing && search {
+        if self.capturing && (search || lost_one) {
             button = self.search();
             self.searched = Some(Instant::now());
         }
@@ -235,23 +241,9 @@ fn left_muted(before: Option<bool>, now: Option<bool>) -> bool {
 }
 
 /// Teams opens the Windows mute when a call starts with its own mic open, which
-/// would lose the mute the user joined with. `known` is what the app last set.
-fn opened_by_teams(joining: bool, known: bool, read: bool) -> bool {
-    joining && known && !read
-}
-
-/// Mutes Windows again if Teams just opened it. Returns whether it did.
+/// would lose the mute the user joined with. Returns whether it was undone.
 fn undo_teams_opening(app: &AppHandle) -> bool {
-    let opened = || {
-        let known = crate::mute::mic_state(app).windows;
-        crate::audio::is_mic_muted().is_ok_and(|read| opened_by_teams(true, known, read))
-    };
-    if !opened() {
-        return false;
-    }
-    // Our own toggle also changes the endpoint first and the known state after.
-    thread::sleep(TOGGLE_SETTLE);
-    if !opened() {
+    if !crate::mute::was_opened_elsewhere(app) {
         return false;
     }
     log::info!("Teams opened the Windows mic while joining; muting it again");
@@ -266,6 +258,8 @@ fn run(app: AppHandle) {
     let mut meeting = None;
     let mut windows_checked = None;
     let mut undone = 0;
+    // The meeting ended muted, but Teams never stopped recording.
+    let mut may_return = false;
     loop {
         let active = crate::config::follows_teams(&app);
         let mutes_teams = active && crate::config::mic_mute_call_shortcut(&app);
@@ -285,6 +279,7 @@ fn run(app: AppHandle) {
             if let Err(e) = crate::mute::set_windows(&app, true) {
                 log::error!("could not keep the mic muted after the meeting: {e}");
             }
+            may_return = true;
         }
         if state != meeting {
             crate::mute::set_teams(&app, state);
@@ -294,21 +289,32 @@ fn run(app: AppHandle) {
 
         if !watcher.capturing {
             undone = 0;
+            may_return = false;
         }
-        let joining = mutes_teams && watcher.capturing && (joined || state.is_none());
-        if joining && undone < MAX_UNDONE && undo_teams_opening(&app) {
+        let joining = mutes_teams
+            && undone < MAX_UNDONE
+            && watcher.capturing
+            && (joined || state.is_none())
+            && crate::mute::mic_state(&app).windows;
+        if joining && undo_teams_opening(&app) {
             undone += 1;
         }
-        // Not while a change is being applied: the value read could be old.
-        if active && (joined || is_due(windows_checked)) && !crate::callmute::is_busy() {
+        // Not while a change is being applied: the value read could be old. Nor
+        // while joining muted: an opening read here would pass for the user's.
+        if active && !joining && (joined || is_due(windows_checked)) && !crate::callmute::is_busy()
+        {
             crate::mute::follow_windows(&app);
             windows_checked = Some(Instant::now());
         }
-        let muted_in_windows = crate::mute::mic_state(&app).windows;
-        if joined && mutes_teams && muted_in_windows {
-            crate::callmute::hand_over(&app);
+        if joined && mutes_teams && crate::mute::mic_state(&app).windows {
+            // After a false end the mute is ours, so Teams has the last word.
+            let muted = !may_return || state == Some(true);
+            crate::callmute::hand_over(&app, muted);
         }
-        thread::sleep(if state.is_some() || (joining && muted_in_windows) {
+        if joined {
+            may_return = false;
+        }
+        thread::sleep(if state.is_some() || joining {
             READ_INTERVAL
         } else {
             SEARCH_INTERVAL
@@ -386,17 +392,6 @@ mod tests {
         assert!(!rescan_due(secs(1), secs(11)));
         assert!(rescan_due(secs(5), secs(11)));
         assert!(!rescan_due(Duration::from_millis(900), secs(0)));
-    }
-
-    #[test]
-    fn teams_opening_windows_while_joining_is_undone() {
-        let muted_by_us = true;
-        assert!(opened_by_teams(true, muted_by_us, false));
-        // Nothing to undo: still muted, or the user had it open.
-        assert!(!opened_by_teams(true, muted_by_us, true));
-        assert!(!opened_by_teams(true, false, false));
-        // Outside a join, an open mic is somebody's choice.
-        assert!(!opened_by_teams(false, muted_by_us, false));
     }
 
     #[test]

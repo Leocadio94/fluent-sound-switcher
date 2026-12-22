@@ -80,6 +80,7 @@
     "callShortcut": "Em reunião do Teams, mutar só o Teams",
     "callShortcutHint": "O atalho aciona o mudo do próprio Teams (Win+Alt+K) e o app mostra o estado real da reunião. Outros apps continuam ouvindo o microfone. Fora de reunião, muta no Windows. Funciona com o Teams para desktop em português ou inglês.",
     "mode": "Quando mostrar",
+    "inMeetingHint": "Para o atalho também mutar e abrir o Teams, ligue “Em reunião do Teams, mutar só o Teams”.",
     "position": "Posição",
     "style": "Estilo",
     "styles": {

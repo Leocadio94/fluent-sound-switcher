@@ -53,7 +53,8 @@ o Win+Alt+K não é enviado. O porquê está na
   desfaz isso até a reunião ser detectada, no máximo 3 vezes por gravação.
 - **Sair da reunião:** quem sai mudo continua mudo, agora no Windows.
 - **Indicador só em reunião:** o modo `inMeeting` usa a mesma detecção e funciona
-  também com a opção desligada; nesse caso o atalho continua mutando o Windows.
+  também com a opção desligada. Nesse caso o atalho controla só o Windows, e não faz
+  nada se quem está mudo é o Teams: um segundo mudo só confundiria.
 
 ### Limites
 
