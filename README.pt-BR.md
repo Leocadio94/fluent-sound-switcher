@@ -225,6 +225,10 @@ Ainda por vir:
 - Microsoft Store, que também assina o pacote.
 - Perfis de áudio por aplicativo *(experimental)*.
 
+Em estudo, nada decidido ainda: segurar para falar, som ao mutar e desmutar, impedir
+que um fone Bluetooth que reconecta vire o padrão, mutar ao bloquear o PC e trocar
+para o headset quando uma reunião do Teams começar.
+
 O que já saiu, versão a versão, está no [CHANGELOG](CHANGELOG.md).
 
 ## Compilar a partir do código

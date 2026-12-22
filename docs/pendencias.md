@@ -41,6 +41,39 @@ de saída (0.8.0).
   altura e os menus abriram pela última conhecida, em ~160 ms. Não se repetiu nas 27
   aberturas seguintes; o log registra "no height from the page in time" (só em debug).
 
+## Ideias para decidir
+
+Vieram da comparação com o Mutto, em 22/12/2026. Nenhuma foi escolhida ainda; a
+ordem é a sugestão de por onde começar.
+
+- **Segurar para falar:** com o microfone mudo, segurar o atalho abre e soltar muta
+  de novo (ou o inverso). Em reunião do Teams esbarra no Win+Alt+K, que só pode sair
+  com as teclas soltas (`callmute.rs`): precisa de outro desenho ali.
+- **Som ao mutar e desmutar.** Hoje só a troca de dispositivo tem som
+  (`notify.rs`).
+- **Fone Bluetooth que reconecta não vira o padrão.** Devolver o dispositivo
+  anterior quando quem trocou foi o Windows, não a pessoa.
+- **Mutar ao bloquear o PC** e, opcionalmente, **iniciar mudo**. O `power.rs` já
+  recebe os eventos de sessão.
+- **Indicador fora das capturas de tela**, para não aparecer ao compartilhar, e um
+  estilo discreto, só um ponto.
+- **Trocar para o headset quando a reunião do Teams começar.** A detecção já existe
+  (`teams.rs`).
+- **Nível do microfone ao vivo e prévia dos avisos** nas configurações.
+- **Celular como botão de mudo.** Abre uma porta na rede e muda a política de
+  privacidade; só com uma decisão própria antes.
+
+## Mudo em reunião do Teams
+
+O que ficou de fora do PR 37, por ser raro ou pequeno:
+
+- clicar no mudo do Teams no instante em que se solta o atalho pode desfazer o
+  clique (o estado lido tem até 150 ms);
+- em outro idioma, a busca pelo botão roda a cada 1 s durante a reunião inteira;
+- ler a configuração enquanto ela é salva pode parecer a opção desligada por 1 s;
+- headset fora por mais de 2 s com o Teams mudo: o mudo cai no microfone que virou
+  padrão nesse meio-tempo e fica nele.
+
 ## Distribuição
 
 - Assinatura de código (certificado Authenticode), que tira o aviso do SmartScreen.
