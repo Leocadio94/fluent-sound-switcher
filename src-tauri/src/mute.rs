@@ -116,19 +116,40 @@ pub fn apply_output(app: &AppHandle, muted: bool) {
 }
 
 /// Flips the microphone mute, covering every active capture endpoint when the
-/// `micMuteAllDevices` setting is on, and propagates the result.
+/// `micMuteAllDevices` setting is on, and propagates the result. During a Teams
+/// meeting it flips Teams instead, and returns the state from before Teams
+/// answers; `mic-mute-changed` brings the new one.
 ///
 /// The one entry point for the hotkey, the tray, the gamepad and the UI, so
 /// they cannot disagree about the scope.
 pub fn toggle_mic(app: &AppHandle) -> windows::core::Result<bool> {
+    if mic_state(app).teams.is_some() {
+        // Best effort: without a default mic, Teams can still be muted.
+        if let Ok(muted) = crate::audio::is_mic_muted() {
+            observe_windows(app, muted);
+        }
+        let shown = current(app);
+        crate::callmute::toggle(app, shown);
+        return Ok(shown);
+    }
     let muted = if crate::config::mic_mute_all(app) {
         crate::audio::toggle_all_mics_mute()?
     } else {
         crate::audio::toggle_mic_mute()?
     };
     apply_windows(app, muted);
-    crate::callmute::trigger(app);
     Ok(muted)
+}
+
+/// Sets the Windows mute, with the same scope as [`toggle_mic`].
+pub fn set_windows(app: &AppHandle, muted: bool) -> windows::core::Result<()> {
+    if crate::config::mic_mute_all(app) {
+        crate::audio::set_all_mics_mute(muted)?;
+    } else {
+        crate::audio::set_mic_mute(muted)?;
+    }
+    apply_windows(app, muted);
+    Ok(())
 }
 
 /// Toggles the microphone mute, logging a failure instead of returning it.

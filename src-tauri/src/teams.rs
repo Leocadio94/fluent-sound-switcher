@@ -198,13 +198,18 @@ fn run(app: AppHandle) {
         if state != meeting {
             crate::mute::set_teams(&app, state);
         }
+        let joined = meeting.is_none() && state.is_some();
         meeting = state;
-        // Shows a mute made outside the app, e.g. by the CLI.
-        if state.is_some() && is_due(windows_checked) {
+        // Shows a mute made outside the app, e.g. by the CLI. Not while a change
+        // is being applied: the value read could already be old.
+        if state.is_some() && (joined || is_due(windows_checked)) && !crate::callmute::is_busy() {
             if let Ok(muted) = crate::audio::is_mic_muted() {
                 crate::mute::observe_windows(&app, muted);
             }
             windows_checked = Some(Instant::now());
+        }
+        if joined && crate::mute::mic_state(&app).windows {
+            crate::callmute::hand_over(&app);
         }
         thread::sleep(if state.is_some() {
             READ_INTERVAL
