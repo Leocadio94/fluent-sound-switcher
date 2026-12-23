@@ -72,13 +72,18 @@ O que ficou de fora do PR 37, por ser raro ou pequeno:
 - em outro idioma, a busca pelo botão roda a cada 1 s durante a reunião inteira;
 - ler a configuração enquanto ela é salva pode parecer a opção desligada por 1 s;
 - headset fora por mais de 2 s com o Teams mudo: o mudo cai no microfone que virou
-  padrão nesse meio-tempo e fica nele.
+  padrão nesse meio-tempo e fica nele;
+- sem teste automático: o mudo do Windows quando o Teams usa um microfone que não é
+  o padrão, e a mudança no `useMute.ts`.
 
 ## Distribuição
 
 - Assinatura de código (certificado Authenticode), que tira o aviso do SmartScreen.
 - winget e depois Scoop. A Microsoft Store assina o MSIX de graça.
 - Perfis por aplicativo (Fase 9, experimental, adiada).
+- **Release a partir de uma worktree.** O `pnpm release` exige a branch `master`, que
+  não pode estar em duas worktrees. A 0.10.0 saiu de um clone limpo; decidir se o
+  script passa a aceitar um HEAD igual ao `origin/master`.
 
 ## Para você testar à mão
 
@@ -86,16 +91,11 @@ Nada disto foi visto renderizado por quem escreveu o código.
 
 - **Favorito do dongle USB** trocando de porta: a reconciliação por nome foi
   testada com a lista, não com o dongle.
-- **"Iniciar com o Windows"**: a primeira atualização para a 0.8.0 ainda reseta a
-  opção, porque a restauração só existe a partir dela. Ligue de novo e confira se
-  sobrevive à próxima atualização.
 - **Segurar o atalho de volume**: os tempos são palpite (`HOLD_DELAY` 400 ms,
   `HOLD_INTERVAL` 70 ms, `HOLD_MAX` 20 s em `hotkeys.rs`). Ajustar se parecer
   lento ou rápido.
 - **Animação de saída** do banner, do volume e do flyout, e a entrada do flyout
   na primeira abertura depois de iniciar o app, que pode não animar.
-- **Atualizador com o plugin de instância única**: o relançamento depois de
-  atualizar não foi testado.
 - **Menu de clique direito e troca rápida, depois do ajuste de altura:**
   - o menu deixou de "sambar" ao passar o mouse do primeiro ao último item (se
     ainda sambar, a janela ficou curta demais para o `useFlyoutSizing` cobrir: a
@@ -140,6 +140,12 @@ Nada disto foi visto renderizado por quem escreveu o código.
 - **Favoritos sem nome recuperável**: 14 IDs antigos do `config.json` do
   desenvolvedor não têm como virar nome; aparecem como "Não encontrado" para
   remover.
+
+## Política de privacidade
+
+- **Citar o Teams, ou não.** O log local registra quando uma reunião do Teams começa e
+  termina. A política continua verdadeira, mas não dá esse exemplo. Citar pede uma
+  frase por idioma e uma nova data, no portfólio.
 
 ## Landing
 
