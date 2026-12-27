@@ -26,7 +26,7 @@ import { useTauriEvent } from "../hooks/useTauriEvent";
 import { useVolumeOsd } from "../hooks/useVolumeOsd";
 import type { Hotkeys } from "../lib/config";
 import { closeFlyout, type AudioDevice } from "../lib/tauri";
-import { acrylicTint } from "../theme/acrylicTint";
+import { acrylicTint, subtleHover, subtleStroke } from "../theme/acrylicTint";
 
 const useStyles = makeStyles({
   card: {
@@ -62,7 +62,7 @@ const useStyles = makeStyles({
   },
   divider: {
     height: tokens.strokeWidthThin,
-    backgroundColor: tokens.colorNeutralStroke2,
+    backgroundColor: subtleStroke,
     margin: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalS}`,
   },
   muteButton: {
@@ -79,13 +79,13 @@ const useStyles = makeStyles({
     textAlign: "left",
     borderRadius: tokens.borderRadiusMedium,
     cursor: "pointer",
-    ":hover": { backgroundColor: tokens.colorSubtleBackgroundHover },
+    ":hover": { backgroundColor: subtleHover },
     ":focus-visible": {
       outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
       outlineOffset: "-2px",
     },
   },
-  muteActive: { color: tokens.colorPaletteRedForeground1 },
+  muteIconActive: { color: tokens.colorPaletteRedForeground1 },
   muteIcon: { fontSize: "18px", flexShrink: 0 },
   muteLabel: { flexGrow: 1, fontSize: tokens.fontSizeBase300 },
   footer: {
@@ -262,11 +262,13 @@ export default function Flyout({
             type="button"
             data-nav=""
             aria-pressed={muted}
-            className={mergeClasses(styles.muteButton, muted && styles.muteActive)}
+            className={styles.muteButton}
             onClick={() => toggleMute()}
           >
             {muted ? (
-              <MicProhibitedFilled className={styles.muteIcon} />
+              <MicProhibitedFilled
+                className={mergeClasses(styles.muteIcon, styles.muteIconActive)}
+              />
             ) : (
               <MicRegular className={styles.muteIcon} />
             )}

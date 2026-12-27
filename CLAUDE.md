@@ -342,9 +342,12 @@ cargo test --manifest-path src-tauri/Cargo.toml
   the maximize button. That is why the "system" title bar option exists.
 - The Fluent brand ramp is built from the *seven* shades Windows exposes
   (`theme/accentTheme.ts`), not from the accent hex alone: those are the shades
-  the desktop already uses. The accent proper is pinned to stop 80
-  (`colorBrandBackground`), so buttons and the active row are exactly the colour
-  the user picked. An unreadable shade falls back to the default palette.
+  the desktop already uses. The ramp only feeds tints and strokes: fills, icons
+  and text come from `theme/readableAccent.ts`, which maps the shades like WinUI
+  (dark: Light 2 fill, Light 3 text; light: Dark 1, Dark 2) and moves on when one
+  misses 3:1 or 4.5:1. So buttons are *not* the exact accent, on purpose. An
+  unreadable shade falls back to the default palette. See
+  `docs/visual-windows-11.md`.
 - `list_devices` returns unplugged and disabled endpoints as well as active
   ones (`state` field), so a sleeping headset keeps its place in the list and
   the cycle order. Anything that acts on a device — switching, cycling, volume —

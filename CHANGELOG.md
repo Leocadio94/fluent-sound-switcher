@@ -16,6 +16,17 @@ the project follows phased iterations (see `README.md`).
 ### Changed
 
 - A aba "Indicador" das Configurações agora se chama "Mudo".
+- **Cor de destaque mais legível.** Botões, interruptores, barras de volume, ícones e
+  links usam o mesmo tom que o Windows 11 usa em cada tema (mais claro no escuro, mais
+  escuro no claro) e passam para outro tom quando o contraste não basta.
+- Nas barras de volume, a parte vazia ficou mais discreta e não se confunde mais com a
+  preenchida.
+- No tema claro com Acrílico, a janela, a troca rápida e o menu ficam mais claros sobre um
+  fundo escuro, e o item em uso ou sob o mouse não ofusca mais.
+- A troca rápida da bandeja ficou mais larga e corta menos o nome dos aparelhos.
+- Com o microfone mudo, só o ícone do botão na troca rápida fica vermelho, não o texto.
+- No menu de clique direito, o ícone do item sob o mouse não muda mais de cor, como nos
+  menus do Windows 11.
 
 ## [0.10.0] - 2026-12-22
 

@@ -23,11 +23,16 @@ O volume na tela, o banner e o indicador de mudo continuam sólidos.
 - **Mica Alt** é a mesma ideia, mais escura e com mais contraste.
 - **Acrílico** borra o que está atrás da janela, e esse sim se vê através. O
   Acrílico do sistema não tem tinta ajustável, então por cima dele fica uma
-  camada do fundo do tema a 60% (`theme/acrylicTint.ts`, `ACRYLIC_TINT_PERCENT`),
-  que mantém o blur e dá contraste ao texto sobre fundo claro. Vale para a janela
+  camada do fundo do tema (`theme/acrylicTint.ts`, `ACRYLIC_TINT_PERCENT`: 60% no
+  escuro, 85% no claro), que mantém o blur e dá contraste ao texto sobre fundo claro. Vale para a janela
   principal em Acrílico e para os cards do flyout e do menu; a Mica não leva
-  camada, porque já é discreta. É um número só: mais alto escurece e borra
-  menos.
+  camada, porque já é discreta. Quanto mais alto o número, menos se vê através.
+  No claro, 60% deixava o vidro cinza com uma janela escura atrás.
+- **Hover, seleção, divisórias e trilho do volume sobre o vidro**, no claro, são
+  camadas translúcidas que escurecem o que está atrás, como no WinUI. Os tokens do
+  Fluent ali são quase brancos e opacos: ofuscavam sobre o cinza, e as linhas sumiam.
+  No escuro valem os tokens do Fluent. A escolha é do `light-dark()` do CSS, que segue o
+  `color-scheme` fixado pelo app.
 - **Sólido** é o fundo opaco de sempre.
 
 ## Janela principal

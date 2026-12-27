@@ -10,12 +10,24 @@ import {
 import { useTauriEvent } from "../hooks/useTauriEvent";
 import { getAccentPalette, type AccentPalette } from "../lib/tauri";
 import { paletteToBrand } from "./accentTheme";
+import { readableAccent } from "./readableAccent";
 import { withWindowsFont } from "./windowsFont";
 
 const DEFAULT_THEMES = {
   light: withWindowsFont(webLightTheme),
   dark: withWindowsFont(webDarkTheme),
 };
+
+function accentThemes(palette: AccentPalette) {
+  const brand = paletteToBrand(palette);
+  if (!brand) return null;
+  const light = createLightTheme(brand);
+  const dark = createDarkTheme(brand);
+  return {
+    light: withWindowsFont({ ...light, ...readableAccent(palette, false, light) }),
+    dark: withWindowsFont({ ...dark, ...readableAccent(palette, true, dark) }),
+  };
+}
 
 /**
  * Themes built from the Windows accent colour, or the Fluent defaults when the
@@ -46,20 +58,13 @@ export function useAccentTheme(enabled: boolean): {
   const [themes, setThemes] = useState(DEFAULT_THEMES);
 
   useEffect(() => {
-    const brand = enabled && palette ? paletteToBrand(palette) : null;
-    if (enabled && palette && !brand) {
+    const accent = enabled && palette ? accentThemes(palette) : null;
+    if (enabled && palette && !accent) {
       // A shade we could not parse: better the default palette than a ramp
       // built from half a reading.
       console.warn("accent palette was unreadable; keeping the default theme");
     }
-    setThemes(
-      brand
-        ? {
-            light: withWindowsFont(createLightTheme(brand)),
-            dark: withWindowsFont(createDarkTheme(brand)),
-          }
-        : DEFAULT_THEMES,
-    );
+    setThemes(accent ?? DEFAULT_THEMES);
   }, [enabled, palette]);
 
   return themes;
