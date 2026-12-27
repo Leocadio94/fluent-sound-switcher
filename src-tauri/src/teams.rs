@@ -310,7 +310,8 @@ fn run(app: AppHandle) {
         if crate::mute::take_lock_mute() {
             may_return = false;
         }
-        if joined && mutes_teams && crate::mute::mic_state(&app).windows {
+        let hands_over = joined && mutes_teams && !crate::mute::is_held();
+        if hands_over && crate::mute::mic_state(&app).windows {
             // After a false end the mute is ours, so Teams has the last word.
             let muted = !may_return || state == Some(true);
             crate::callmute::hand_over(&app, muted);

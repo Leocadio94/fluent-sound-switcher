@@ -89,8 +89,9 @@ fn press_target(mic: MicState, mutes_teams: bool) -> Press {
 #[derive(Default)]
 pub struct MuteState {
     mic: Mutex<MicState>,
-    /// Muted on top of the usual scope, see [`mute_teams_mics`].
-    teams_mics: Mutex<Vec<String>>,
+    /// Muted on top of the usual scope, to be opened with it: the ones Teams uses
+    /// and those that became the default on a locked PC.
+    extra_mics: Mutex<Vec<String>>,
     output: AtomicBool,
 }
 
@@ -152,7 +153,7 @@ pub fn apply_windows(app: &AppHandle, muted: bool) {
 pub fn observe_windows(app: &AppHandle, muted: bool) {
     if !muted {
         // Someone else opened the mic; the extra ones must not stay behind.
-        reopen_teams_mics(app);
+        reopen_extra_mics(app);
     }
     if update_mic(app, |mic| mic.windows = muted) {
         publish_mic(app);
@@ -174,22 +175,39 @@ pub fn follow_windows(app: &AppHandle) {
     }
 }
 
-/// Stores a Windows mute that was only read. Silent: it may be another device's
-/// state rather than somebody muting. While the PC is locked, an open microphone
-/// (a new default, usually) is muted instead of learned.
+// Silent, unlike `observe_windows`: another device's state is not somebody muting.
 fn learn_windows(app: &AppHandle, muted: bool) -> (MicState, MicState) {
     if !muted && is_held() {
-        let state = mic_state(app);
-        log::info!("the default mic is open on a locked PC; muting it");
-        if let Err(e) = set_windows(app, true) {
-            log::error!("could not mute the new default mic: {e}");
+        let before = mic_state(app);
+        match hold_new_default(app) {
+            Ok(()) => return (before, mic_state(app)),
+            Err(e) => log::error!("could not mute the default mic of a locked PC: {e}"),
         }
-        return (state, mic_state(app));
     }
     if !muted {
-        reopen_teams_mics(app);
+        reopen_extra_mics(app);
     }
     swap_mic(app, |mic| mic.windows = muted)
+}
+
+fn hold_new_default(app: &AppHandle) -> windows::core::Result<()> {
+    log::info!("the default mic is open on a locked PC; muting it");
+    let new_default = crate::audio::list_devices()?
+        .into_iter()
+        .find(|d| d.direction == "input" && d.is_default);
+    set_windows(app, true)?;
+    lock(&app.state::<MuteState>().extra_mics).extend(new_default.map(|d| d.id));
+    Ok(())
+}
+
+/// Mutes again if the PC was locked while a toggle was opening the microphone.
+pub fn enforce_hold(app: &AppHandle) {
+    if !is_held() {
+        return;
+    }
+    if let Err(e) = set_windows(app, true) {
+        log::error!("could not keep the mic of a locked PC muted: {e}");
+    }
 }
 
 /// Whether nothing of ours touched the mute since `known` was read. Only valid
@@ -286,15 +304,21 @@ pub fn toggle_mic(app: &AppHandle) -> windows::core::Result<bool> {
         Press::Windows => {}
     }
     let _change = begin_change();
+    // The mute may have changed outside the app since it was last read, and the
+    // sound depends on what this press really changes.
+    if let Ok(muted) = crate::audio::is_mic_muted() {
+        swap_mic(app, |mic| mic.windows = muted);
+    }
     let muted = if crate::config::mic_mute_all(app) {
         crate::audio::toggle_all_mics_mute()?
     } else {
         crate::audio::toggle_mic_mute()?
     };
     if !muted {
-        reopen_teams_mics(app);
+        reopen_extra_mics(app);
     }
     apply_windows(app, muted);
+    enforce_hold(app);
     Ok(muted)
 }
 
@@ -310,17 +334,14 @@ pub fn set_windows(app: &AppHandle, muted: bool) -> windows::core::Result<()> {
     if muted {
         mute_teams_mics(app);
     } else {
-        reopen_teams_mics(app);
+        reopen_extra_mics(app);
     }
     apply_windows(app, muted);
     Ok(())
 }
 
 /// Mutes the microphone because the PC was locked, if the user asked for that.
-/// Unlocking leaves it muted.
-///
-/// Always in Windows, even during a Teams meeting: Win+Alt+K does not reach Teams
-/// from a locked session.
+/// @see docs/mic-mute-scope.md
 pub fn mute_on_lock(app: &AppHandle) {
     if !crate::config::mic_mute_on_lock(app) {
         return;
@@ -328,14 +349,12 @@ pub fn mute_on_lock(app: &AppHandle) {
     // Before leaving this thread, so an unlock right after cannot be overtaken.
     HELD.store(true, Ordering::SeqCst);
     LOCK_MUTED.store(true, Ordering::SeqCst);
+    crate::callmute::cancel();
     // The mute talks to COM and waits on the main thread, which is the caller's.
     let app = app.clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        crate::callmute::retarget(true);
-        match set_windows(&app, true) {
-            Ok(()) => log::info!("PC locked; microphone muted"),
-            Err(e) => log::error!("could not mute the microphone on lock: {e}"),
-        }
+    tauri::async_runtime::spawn_blocking(move || match set_windows(&app, true) {
+        Ok(()) => log::info!("PC locked; microphone muted"),
+        Err(e) => log::error!("could not mute the microphone on lock: {e}"),
     });
 }
 
@@ -351,7 +370,7 @@ fn mute_teams_mics(app: &AppHandle) {
             continue;
         }
         match crate::audio::set_capture_mute(&id, true) {
-            Ok(true) => lock(&app.state::<MuteState>().teams_mics).push(id),
+            Ok(true) => lock(&app.state::<MuteState>().extra_mics).push(id),
             Ok(false) => {}
             Err(e) => log::warn!("could not mute the microphone Teams uses: {e}"),
         }
@@ -360,11 +379,11 @@ fn mute_teams_mics(app: &AppHandle) {
 
 /// Keeps the ones that are unplugged right now, to try again later: Windows
 /// remembers the mute of an endpoint that is away.
-fn reopen_teams_mics(app: &AppHandle) {
+fn reopen_extra_mics(app: &AppHandle) {
     let state = app.state::<MuteState>();
-    let mut mics = std::mem::take(&mut *lock(&state.teams_mics));
+    let mut mics = std::mem::take(&mut *lock(&state.extra_mics));
     mics.retain(|id| !matches!(crate::audio::set_capture_mute(id, false), Ok(true)));
-    lock(&state.teams_mics).extend(mics);
+    lock(&state.extra_mics).extend(mics);
 }
 
 /// Toggles the microphone mute, logging a failure instead of returning it.

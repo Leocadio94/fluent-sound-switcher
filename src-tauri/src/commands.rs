@@ -235,6 +235,9 @@ pub fn toggle_device_mute(
             crate::mute::apply_output(&app, muted);
         }
     }
+    if direction == "input" {
+        crate::mute::enforce_hold(&app);
+    }
     Ok(muted)
 }
 

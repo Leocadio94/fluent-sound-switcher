@@ -58,26 +58,21 @@ fn next_step(target: bool, state: MicState) -> Step {
     }
 }
 
-/// While the PC is locked only Windows counts: the chord does not reach Teams, and
-/// nothing may open the microphone.
-fn step_for(target: bool, state: MicState, held: bool) -> Step {
-    match (held, state.windows) {
-        (true, false) => Step::MuteWindows,
-        (true, true) => Step::Done,
-        (false, _) => next_step(target, state),
-    }
-}
-
 /// The state being worked towards. At most one worker runs, and presses that
 /// come in meanwhile only change the target.
 #[derive(Default)]
 struct Queue {
     target: Option<bool>,
+    /// Outlives the target when the work is cancelled, until the worker notices.
+    running: bool,
 }
 
 impl Queue {
     const fn new() -> Self {
-        Self { target: None }
+        Self {
+            target: None,
+            running: false,
+        }
     }
 
     fn target(&self) -> Option<bool> {
@@ -87,30 +82,31 @@ impl Queue {
     /// Inverts the pending target, or `shown` when there is none. Returns
     /// whether a worker has to be started.
     fn toggle(&mut self, shown: bool) -> bool {
-        let idle = self.target.is_none();
         self.target = Some(!self.target.unwrap_or(shown));
-        idle
+        !std::mem::replace(&mut self.running, true)
     }
 
     /// Targets `muted` unless the user already asked for something.
     fn hand_over(&mut self, muted: bool) -> bool {
-        let idle = self.target.is_none();
         self.target.get_or_insert(muted);
-        idle
+        !std::mem::replace(&mut self.running, true)
     }
 
-    /// Changes the pending target, if there is one.
-    fn retarget(&mut self, muted: bool) {
-        if let Some(target) = &mut self.target {
-            *target = muted;
-        }
+    fn cancel(&mut self) {
+        self.target = None;
+    }
+
+    /// What the worker does next. `None` ends it: the work was cancelled.
+    fn next(&mut self) -> Option<bool> {
+        self.running = self.target.is_some();
+        self.target
     }
 
     /// Ends the work on `done`, unless the target changed in the meantime.
     fn finish(&mut self, done: bool) -> bool {
         let settled = self.target == Some(done);
         if settled {
-            self.target = None;
+            *self = Self::new();
         }
         settled
     }
@@ -136,14 +132,14 @@ pub fn hand_over(app: &AppHandle, muted: bool) {
     }
 }
 
-/// Makes a change still being applied end on `muted`. Does nothing without one.
-pub fn retarget(muted: bool) {
-    lock(&QUEUE).retarget(muted);
+/// Drops a change still being applied, leaving the microphone to the caller.
+pub fn cancel() {
+    lock(&QUEUE).cancel();
 }
 
 /// Whether a change is still being applied.
 pub fn is_busy() -> bool {
-    lock(&QUEUE).target().is_some()
+    lock(&QUEUE).running
 }
 
 fn start_worker(app: &AppHandle) {
@@ -154,8 +150,6 @@ fn start_worker(app: &AppHandle) {
 /// What the worker needs from the machine, so its decisions can be tested.
 trait Mic {
     fn state(&self) -> MicState;
-    /// The mute of a locked PC is in force.
-    fn is_held(&self) -> bool;
     fn set_windows(&self, muted: bool) -> bool;
     /// Waits for the user's keys to be up. `false` when they never were.
     fn wait_for_release(&self) -> bool;
@@ -169,10 +163,6 @@ struct LiveMic(AppHandle);
 impl Mic for LiveMic {
     fn state(&self) -> MicState {
         crate::mute::mic_state(&self.0)
-    }
-
-    fn is_held(&self) -> bool {
-        crate::mute::is_held()
     }
 
     fn set_windows(&self, muted: bool) -> bool {
@@ -209,15 +199,15 @@ fn poll_until(timeout: Duration, ready: impl Fn() -> bool) -> bool {
 
 fn work(queue: &Mutex<Queue>, mic: &impl Mic) {
     loop {
-        let Some(target) = lock(queue).target() else {
+        let Some(target) = lock(queue).next() else {
             return;
         };
-        let settled = match step_for(target, mic.state(), mic.is_held()) {
+        let settled = match next_step(target, mic.state()) {
             Step::Done => Some(target),
             Step::OpenWindows => {
                 let opened = mic.set_windows(false);
-                // The PC may have been locked in the middle, and its mute undone.
-                if mic.is_held() {
+                // Cancelled in the middle: the PC was locked, and this undid its mute.
+                if lock(queue).target().is_none() {
                     mic.set_windows(true);
                 }
                 (!opened).then_some(target)
@@ -238,7 +228,7 @@ fn send_and_confirm(queue: &Mutex<Queue>, mic: &impl Mic, asked: bool) -> Option
     // merge into the chord and Windows would see a different shortcut.
     let released = mic.wait_for_release();
     let target = lock(queue).target()?;
-    if step_for(target, mic.state(), mic.is_held()) != Step::SendChord {
+    if next_step(target, mic.state()) != Step::SendChord {
         return None;
     }
     if released {
@@ -361,10 +351,15 @@ mod tests {
     }
 
     #[test]
-    fn retargeting_without_pending_work_starts_none() {
+    fn a_press_after_a_cancel_reuses_the_worker_still_waiting() {
         let mut queue = Queue::default();
-        queue.retarget(true);
-        assert_eq!(queue.target(), None);
+        assert!(queue.toggle(true));
+        queue.cancel();
+        assert!(!queue.toggle(true));
+        assert_eq!(queue.next(), Some(false));
+        queue.cancel();
+        assert_eq!(queue.next(), None);
+        assert!(queue.toggle(true)); // that one ended
     }
 
     #[test]
@@ -389,7 +384,6 @@ mod tests {
         /// Runs while the keys are still held.
         while_held: OnHold<'a>,
         chords: Cell<u32>,
-        locked: std::rc::Rc<Cell<bool>>,
     }
 
     impl<'a> FakeMic<'a> {
@@ -407,7 +401,6 @@ mod tests {
                 }),
                 while_held: Box::new(|_| {}),
                 chords: Cell::new(0),
-                locked: Default::default(),
             }
         }
     }
@@ -415,9 +408,6 @@ mod tests {
     impl Mic for FakeMic<'_> {
         fn state(&self) -> MicState {
             self.state.get()
-        }
-        fn is_held(&self) -> bool {
-            self.locked.get()
         }
         fn set_windows(&self, windows: bool) -> bool {
             let teams = self.state.get().teams;
@@ -489,53 +479,44 @@ mod tests {
         assert_eq!(lock(&queue).target(), None);
     }
 
-    #[test]
-    fn a_locked_pc_keeps_windows_muted_whatever_teams_shows() {
-        for teams in [None, Some(false), Some(true)] {
-            for target in [false, true] {
-                assert_eq!(step_for(target, state(true, teams), true), Step::Done);
-                assert_eq!(
-                    step_for(target, state(false, teams), true),
-                    Step::MuteWindows
-                );
-            }
-        }
+    /// Locks the PC: drops the work and mutes Windows.
+    fn lock_pc(queue: &Mutex<Queue>, mic: &Cell<MicState>) {
+        lock(queue).cancel();
+        mic.set(MicState {
+            windows: true,
+            ..mic.get()
+        });
     }
 
     #[test]
     fn locking_while_the_keys_are_held_sends_no_chord() {
         let queue = pressed(true);
-        let locked = std::rc::Rc::new(Cell::new(false));
         let mut mic = FakeMic::new(state(false, Some(true)));
-        mic.locked = locked.clone();
-        mic.while_held = Box::new(|s| {
-            locked.set(true);
-            lock(&queue).retarget(true);
-            s.set(state(true, Some(true)));
-        });
+        mic.while_held = Box::new(|s| lock_pc(&queue, s));
         work(&queue, &mic);
-        // Not reopened, although Teams shows muted.
+        // Windows is not reopened, although Teams shows muted.
         assert_eq!(mic.state(), state(true, Some(true)));
         assert_eq!(mic.chords.get(), 0);
-        assert_eq!(lock(&queue).target(), None);
+        assert!(!lock(&queue).running);
     }
 
     #[test]
-    fn locking_while_teams_opens_ends_muted() {
-        let queue = pressed(true);
-        let locked = std::rc::Rc::new(Cell::new(false));
-        let mut mic = FakeMic::new(state(false, Some(true)));
-        mic.locked = locked.clone();
-        mic.teams = Box::new(|s, _| {
-            locked.set(true);
-            lock(&queue).retarget(true);
-            s.set(state(true, Some(false)));
-            true
-        });
-        work(&queue, &mic);
-        assert_eq!(mic.state(), state(true, Some(false)));
-        assert_eq!(mic.chords.get(), 1);
-        assert_eq!(lock(&queue).target(), None);
+    fn locking_while_teams_follows_ends_with_windows_muted() {
+        for (shown, confirmed) in [(true, true), (true, false), (false, true), (false, false)] {
+            let queue = pressed(shown);
+            let mut mic = FakeMic::new(state(false, Some(shown)));
+            mic.teams = Box::new(|s, muted| {
+                lock_pc(&queue, s);
+                if confirmed {
+                    s.set(state(true, Some(muted)));
+                }
+                confirmed
+            });
+            work(&queue, &mic);
+            assert!(mic.state().windows, "{shown} {confirmed}");
+            assert_eq!(mic.chords.get(), 1);
+            assert!(!lock(&queue).running);
+        }
     }
 
     #[test]

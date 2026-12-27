@@ -87,9 +87,12 @@ e a bandeja mostra que está mudo.
   Win+Alt+K não chega ao Teams. O mudo cobre o escopo de sempre mais o microfone que
   o Teams estiver usando, e o próximo toque no atalho abre os dois lados.
 - **Vale enquanto o PC estiver bloqueado** (`mute::is_held`), não só no instante do
-  bloqueio. Um microfone que vira padrão ou chega nesse tempo é mutado, e um toque que
-  ainda estava sendo aplicado não abre mais nada (`callmute::step_for`). Termina ao
-  desbloquear ou com um toque da pessoa, por exemplo pelo controle.
+  bloqueio. Um microfone que vira padrão nesse tempo é mutado e volta a abrir junto com
+  o próximo desmute. Termina ao desbloquear ou com um toque da pessoa, por exemplo pelo
+  controle.
+- **Toque ainda sendo aplicado no Teams** é cancelado (`callmute::cancel`). Redirecionar
+  para mudo não bastava: com um desbloqueio rápido, o app passaria o mudo para o Teams
+  e reabriria o Windows.
 - **Reunião que some e volta:** o app não toma o mudo do bloqueio por um dos seus
   (`may_return` em `teams.rs`) e não o desfaz.
 - **Limite:** sem "Mutar todos os microfones", só o padrão e o do Teams são mutados.
