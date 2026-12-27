@@ -1,15 +1,17 @@
 import { makeStyles, tokens } from "@fluentui/react-components";
 import type { ReactNode } from "react";
 
+import { subtleHover, subtleStroke } from "../theme/acrylicTint";
+
 const useStyles = makeStyles({
   chip: {
     display: "inline-flex",
     alignItems: "center",
     flexShrink: 0,
     padding: `0 ${tokens.spacingHorizontalXS}`,
-    border: `${tokens.strokeWidthThin} solid ${tokens.colorNeutralStroke2}`,
+    border: `${tokens.strokeWidthThin} solid ${subtleStroke}`,
     borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorSubtleBackgroundHover,
+    backgroundColor: subtleHover,
     color: tokens.colorNeutralForeground3,
     font: "inherit",
     fontSize: tokens.fontSizeBase100,

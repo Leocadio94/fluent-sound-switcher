@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { makeStyles, mergeClasses, tokens } from "@fluentui/react-components";
 
 import { useTauriEvent } from "../hooks/useTauriEvent";
+import { railFill } from "../theme/acrylicTint";
 import { getOverlayState, type OverlayState } from "../lib/tauri";
 import { useLeaving, useWindowMotion } from "../theme/motion";
 
@@ -67,7 +68,7 @@ const useStyles = makeStyles({
     flexGrow: 1,
     height: "4px",
     borderRadius: "999px",
-    backgroundColor: tokens.colorNeutralStroke1,
+    backgroundColor: railFill,
     overflow: "hidden",
   },
   fill: {

@@ -28,6 +28,7 @@ import {
 
 import type { DeviceVolume } from "../hooks/useVolume";
 import type { AudioDevice } from "../lib/tauri";
+import { railFill, selectedFill, subtleHover } from "../theme/acrylicTint";
 
 /**
  * `full` is the main window's list (bordered card, active badge, favorite
@@ -74,6 +75,9 @@ const useStyles = makeStyles({
       backgroundColor: tokens.colorCompoundBrandBackground,
     },
   },
+  frameActiveCompact: {
+    backgroundColor: selectedFill,
+  },
   headerFull: {
     paddingRight: tokens.spacingHorizontalS,
   },
@@ -108,7 +112,7 @@ const useStyles = makeStyles({
     padding: `${tokens.spacingVerticalSNudge} ${tokens.spacingHorizontalS}`,
     borderRadius: tokens.borderRadiusMedium,
     // Translucent, so it reads the same over the solid card and over Acrylic.
-    ":hover": { backgroundColor: tokens.colorSubtleBackgroundHover },
+    ":hover": { backgroundColor: subtleHover },
   },
   icon: {
     color: tokens.colorNeutralForeground3,
@@ -158,7 +162,7 @@ const useStyles = makeStyles({
     fontSize: "20px",
     color: tokens.colorNeutralForeground3,
     ":hover": {
-      backgroundColor: tokens.colorSubtleBackgroundHover,
+      backgroundColor: subtleHover,
       color: tokens.colorNeutralForeground1,
     },
     ":focus-visible": {
@@ -195,7 +199,7 @@ const useStyles = makeStyles({
     fontSize: "16px",
     color: tokens.colorNeutralForeground3,
     ":hover": {
-      backgroundColor: tokens.colorSubtleBackgroundHover,
+      backgroundColor: subtleHover,
       color: tokens.colorNeutralForeground1,
     },
     ":focus-visible": {
@@ -228,7 +232,7 @@ const useStyles = makeStyles({
     fontSize: "16px",
     color: tokens.colorNeutralForeground3,
     ":hover": {
-      backgroundColor: tokens.colorSubtleBackgroundHover,
+      backgroundColor: subtleHover,
       color: tokens.colorNeutralForeground1,
     },
     ":focus-visible": {
@@ -239,8 +243,7 @@ const useStyles = makeStyles({
   slider: {
     flexGrow: 1,
     minWidth: 0,
-    // Fluent's own rail is nearly as bright as the accent fill beside it.
-    [sliderCSSVars.sliderRailColorVar]: tokens.colorNeutralStroke1,
+    [sliderCSSVars.sliderRailColorVar]: railFill,
   },
   // Sized and padded to land in the same column as the star above it, so the
   // row has a straight trailing edge.
@@ -315,6 +318,7 @@ export default function DeviceRow({
         styles.frame,
         full && styles.frameFull,
         device.isDefault && styles.frameActive,
+        device.isDefault && !full && styles.frameActiveCompact,
         !available && styles.unavailable,
       )}
     >

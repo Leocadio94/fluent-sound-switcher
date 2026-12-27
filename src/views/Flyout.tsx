@@ -26,7 +26,7 @@ import { useTauriEvent } from "../hooks/useTauriEvent";
 import { useVolumeOsd } from "../hooks/useVolumeOsd";
 import type { Hotkeys } from "../lib/config";
 import { closeFlyout, type AudioDevice } from "../lib/tauri";
-import { acrylicTint } from "../theme/acrylicTint";
+import { acrylicTint, subtleHover, subtleStroke } from "../theme/acrylicTint";
 
 const useStyles = makeStyles({
   card: {
@@ -62,7 +62,7 @@ const useStyles = makeStyles({
   },
   divider: {
     height: tokens.strokeWidthThin,
-    backgroundColor: tokens.colorNeutralStroke2,
+    backgroundColor: subtleStroke,
     margin: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalS}`,
   },
   muteButton: {
@@ -79,7 +79,7 @@ const useStyles = makeStyles({
     textAlign: "left",
     borderRadius: tokens.borderRadiusMedium,
     cursor: "pointer",
-    ":hover": { backgroundColor: tokens.colorSubtleBackgroundHover },
+    ":hover": { backgroundColor: subtleHover },
     ":focus-visible": {
       outline: `${tokens.strokeWidthThick} solid ${tokens.colorStrokeFocus2}`,
       outlineOffset: "-2px",

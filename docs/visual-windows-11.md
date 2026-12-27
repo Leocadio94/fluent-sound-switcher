@@ -51,7 +51,7 @@ destaque escuro, o preenchimento no tema escuro ficava em 3:1 e o texto não pas
 ## Volume na tela
 
 O preenchimento é `colorCompoundBrandBackground`, como no `Slider` do Fluent. O trilho é
-`colorNeutralStroke1`, aqui e nos sliders da lista: o do Fluent
+`railFill` (`theme/acrylicTint.ts`), aqui e nos sliders da lista: o do Fluent
 (`colorNeutralStrokeAccessible`) fica quase igual ao preenchimento (1,01:1 com um destaque
 cinza no escuro), e sem o polegar do slider não dava para ler o nível. Mudo atenua a barra inteira em
 vez de trocar a cor, porque qualquer cinza fixo fica perto do trilho em um dos
