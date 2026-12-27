@@ -43,7 +43,12 @@ const tag = `v${version}`;
 
 const branch = git("rev-parse", "--abbrev-ref", "HEAD");
 if (branch !== "master") {
-  fail(`Releases are cut from master; you are on "${branch}".`);
+  // `master` can only be checked out in one worktree, so any other one may cut
+  // the release as long as it sits exactly on the published master.
+  git("fetch", "--quiet", "--tags", "origin", "master");
+  if (git("rev-parse", "HEAD") !== git("rev-parse", "FETCH_HEAD")) {
+    fail(`Releases are cut from master; "${branch}" is not at origin/master.`);
+  }
 }
 
 if (git("status", "--porcelain")) {
@@ -142,11 +147,11 @@ git("tag", "-a", tag, "-m", `Fluent Sound Switcher ${version}`);
 console.log(`\n  committed and tagged ${tag}`);
 
 if (noPush) {
-  console.log(`\n  --no-push: run \`git push origin master && git push origin ${tag}\` when ready.\n`);
+  console.log(`\n  --no-push: run \`git push origin HEAD:refs/heads/master && git push origin ${tag}\` when ready.\n`);
   process.exit(0);
 }
 
-git("push", "origin", "master");
+git("push", "origin", "HEAD:refs/heads/master");
 git("push", "origin", tag);
 
 console.log(`

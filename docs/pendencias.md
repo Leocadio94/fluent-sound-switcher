@@ -78,9 +78,6 @@ O que ficou de fora do PR 37, por ser raro ou pequeno:
 - Assinatura de código (certificado Authenticode), que tira o aviso do SmartScreen.
 - winget e depois Scoop. A Microsoft Store assina o MSIX de graça.
 - Perfis por aplicativo (Fase 9, experimental, adiada).
-- **Release a partir de uma worktree.** O `pnpm release` exige a branch `master`, que
-  não pode estar em duas worktrees. A 0.10.0 saiu de um clone limpo; decidir se o
-  script passa a aceitar um HEAD igual ao `origin/master`.
 
 ## Para você testar à mão
 
