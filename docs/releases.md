@@ -4,6 +4,13 @@ How a version gets from `master` to every installed copy. The day-to-day loop
 (`pnpm release <x.y.z>`) is in `CLAUDE.md`; this file covers what happens after
 the tag.
 
+## Cutting it from a worktree
+
+`master` can only be checked out in one worktree. `pnpm release` also runs from any
+other branch, or a detached HEAD, that sits exactly on `origin/master`
+(`git switch --detach origin/master`). It pushes the release commit to `master`; the
+worktree that has `master` checked out needs a `git pull` afterwards.
+
 ## The release workflow
 
 Pushing a `v*` tag (e.g. `v0.9.1`) runs [release.yml](../.github/workflows/release.yml).
