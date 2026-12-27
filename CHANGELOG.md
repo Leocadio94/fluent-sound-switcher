@@ -6,8 +6,16 @@ the project follows phased iterations (see `README.md`).
 
 ## [Unreleased]
 
+### Added
+
+- **Mutar ao bloquear o PC** (Configurações → Mudo, desligado por padrão): o
+  microfone continua mudo depois de desbloquear, até você abrir.
+- **Som ao mutar e desmutar o microfone** (Configurações → Mudo, desligado por
+  padrão), um para cada sentido. Vale também para o botão do Teams durante a reunião.
+
 ### Changed
 
+- A aba "Indicador" das Configurações agora se chama "Mudo".
 - **Cor de destaque mais legível.** Botões, interruptores, barras de volume, ícones e
   links usam o mesmo tom que o Windows 11 usa em cada tema (mais claro no escuro, mais
   escuro no claro) e passam para outro tom quando o contraste não basta.

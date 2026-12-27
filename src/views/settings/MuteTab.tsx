@@ -46,6 +46,21 @@ export default function MuteTab({ indicator, micMute, onChange }: MuteTabProps) 
         />
       </SettingRow>
       <SettingRow
+        label={t("muteIndicator.onLock")}
+        hint={t("muteIndicator.onLockHint")}
+      >
+        <Switch
+          checked={micMute.onLock}
+          onChange={(_, d) => micMute.setOnLock(d.checked)}
+        />
+      </SettingRow>
+      <SettingRow label={t("muteIndicator.sound")}>
+        <Switch
+          checked={micMute.sound}
+          onChange={(_, d) => micMute.setSound(d.checked)}
+        />
+      </SettingRow>
+      <SettingRow
         label={t("muteIndicator.mode")}
         hint={
           indicator.mode === "inMeeting" && !micMute.callShortcut

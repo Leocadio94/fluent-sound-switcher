@@ -1,11 +1,15 @@
-//! Device-change notifications: native toast, on-screen banner and/or a short
-//! sound, per the user's config.
+//! Device-change notifications (native toast, on-screen banner and/or a short
+//! sound) and the microphone mute sounds, per the user's config.
 
 use tauri::AppHandle;
 use tauri_plugin_notification::NotificationExt;
 
 use crate::config;
 use crate::i18n::{self, Msg};
+
+const SWITCH_WAV: &[u8] = include_bytes!("../sounds/switch.wav");
+const MIC_MUTE_WAV: &[u8] = include_bytes!("../sounds/mic-mute.wav");
+const MIC_UNMUTE_WAV: &[u8] = include_bytes!("../sounds/mic-unmute.wav");
 
 /// Notifies that the default `direction` device changed to `name`.
 pub fn device_changed(app: &AppHandle, name: &str, direction: &str) {
@@ -30,7 +34,7 @@ pub fn device_changed(app: &AppHandle, name: &str, direction: &str) {
     }
 
     if cfg.sound {
-        play_sound();
+        play_sound(SWITCH_WAV);
     }
 }
 
@@ -53,25 +57,32 @@ pub fn device_disconnected(app: &AppHandle, name: &str) {
     }
 }
 
+/// Plays the sound of the microphone being muted or opened, when it is on.
+pub fn mic_mute_changed(app: &AppHandle, muted: bool) {
+    if config::mic_mute_sound(app) {
+        play_sound(if muted { MIC_MUTE_WAV } else { MIC_UNMUTE_WAV });
+    }
+}
+
+/// `'static` because `SND_ASYNC` keeps reading the buffer after the call.
 #[cfg(windows)]
-fn play_sound() {
+fn play_sound(wav: &'static [u8]) {
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::HMODULE;
     use windows::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_MEMORY};
 
-    const WAV: &[u8] = include_bytes!("../sounds/switch.wav");
     unsafe {
         if !PlaySoundW(
-            PCWSTR(WAV.as_ptr() as *const u16),
+            PCWSTR(wav.as_ptr() as *const u16),
             HMODULE::default(),
             SND_MEMORY | SND_ASYNC,
         )
         .as_bool()
         {
-            log::warn!("PlaySoundW failed for the switch sound");
+            log::warn!("PlaySoundW failed");
         }
     }
 }
 
 #[cfg(not(windows))]
-fn play_sound() {}
+fn play_sound(_wav: &'static [u8]) {}

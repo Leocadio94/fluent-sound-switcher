@@ -37,12 +37,9 @@ ordem é a sugestão de por onde começar.
 - **Segurar para falar:** com o microfone mudo, segurar o atalho abre e soltar muta
   de novo (ou o inverso). Em reunião do Teams esbarra no Win+Alt+K, que só pode sair
   com as teclas soltas (`callmute.rs`): precisa de outro desenho ali.
-- **Som ao mutar e desmutar.** Hoje só a troca de dispositivo tem som
-  (`notify.rs`).
 - **Fone Bluetooth que reconecta não vira o padrão.** Devolver o dispositivo
   anterior quando quem trocou foi o Windows, não a pessoa.
-- **Mutar ao bloquear o PC** e, opcionalmente, **iniciar mudo**. O `power.rs` já
-  recebe os eventos de sessão.
+- **Iniciar mudo.** O mudo ao bloquear o PC já existe.
 - **Indicador fora das capturas de tela**, para não aparecer ao compartilhar, e um
   estilo discreto, só um ponto.
 - **Trocar para o headset quando a reunião do Teams começar.** A detecção já existe
@@ -69,9 +66,6 @@ O que ficou de fora do PR 37, por ser raro ou pequeno:
 - Assinatura de código (certificado Authenticode), que tira o aviso do SmartScreen.
 - winget e depois Scoop. A Microsoft Store assina o MSIX de graça.
 - Perfis por aplicativo (Fase 9, experimental, adiada).
-- **Release a partir de uma worktree.** O `pnpm release` exige a branch `master`, que
-  não pode estar em duas worktrees. A 0.10.0 saiu de um clone limpo; decidir se o
-  script passa a aceitar um HEAD igual ao `origin/master`.
 
 ## Para você testar à mão
 
@@ -79,8 +73,12 @@ Nada disto foi visto renderizado por quem escreveu o código.
 
 - **Screenshots da documentação**: `mini-menu` ainda mostra a troca rápida com 300 px e
   as cores antigas (nos dois idiomas; ver `screenshots.md`).
-- **Cor de destaque nova**, com a sua cor do Windows, em claro e escuro: botões,
-  interruptores, barra de volume, pílula do aparelho em uso e links.
+- **Som e mudo ao bloquear o PC** (Configurações → Mudo):
+  - com o PC bloqueado, desligar o headset: o microfone que virar padrão fica mudo;
+  - Win+L em uma reunião do Teams, e o atalho depois de desbloquear abre os dois
+    lados com um toque.
+- **Screenshots da documentação**: a aba "Indicador" virou "Mudo", e as imagens das
+  Configurações ainda mostram o nome antigo.
 - **Favorito do dongle USB** trocando de porta: a reconciliação por nome foi
   testada com a lista, não com o dongle.
 - **Segurar o atalho de volume**: os tempos são palpite (`HOLD_DELAY` 400 ms,
