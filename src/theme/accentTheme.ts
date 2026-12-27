@@ -15,10 +15,8 @@ const BRAND_STOPS = [
  * the shades the OS uses, already tuned, and using them is what makes the app
  * look like it belongs next to everything else on the desktop.
  *
- * The accent proper is pinned to index 7 (stop 80) because that is the shade
- * Fluent uses for `colorBrandBackground` — the buttons, the active device row.
- * That one has to be *exactly* the colour the user picked, not an interpolation
- * near it.
+ * The ramp only feeds the tints and strokes. Fills, icons and text take a shade
+ * directly, checked for contrast, in `readableAccent.ts`.
  */
 const ANCHORS: { index: number; key: keyof AccentPalette }[] = [
   { index: 0, key: "dark3" },
@@ -30,7 +28,7 @@ const ANCHORS: { index: number; key: keyof AccentPalette }[] = [
   { index: 13, key: "light3" },
 ];
 
-interface Rgb {
+export interface Rgb {
   r: number;
   g: number;
   b: number;
@@ -43,12 +41,12 @@ export function parseHex(hex: string): Rgb | null {
   return { r: (value >> 16) & 255, g: (value >> 8) & 255, b: value & 255 };
 }
 
-function toHex({ r, g, b }: Rgb): string {
+export function toHex({ r, g, b }: Rgb): string {
   const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
   return `#${[r, g, b].map((n) => clamp(n).toString(16).padStart(2, "0")).join("")}`;
 }
 
-function mix(a: Rgb, b: Rgb, t: number): Rgb {
+export function mix(a: Rgb, b: Rgb, t: number): Rgb {
   return {
     r: a.r + (b.r - a.r) * t,
     g: a.g + (b.g - a.g) * t,

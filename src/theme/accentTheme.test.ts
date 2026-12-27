@@ -36,8 +36,6 @@ describe("paletteToBrand", () => {
   });
 
   it("puts the accent colour itself at stop 80", () => {
-    // Stop 80 is what Fluent uses for colorBrandBackground — the buttons and
-    // the active device row. It has to be exactly what the user picked.
     const brand = paletteToBrand(PALETTE)!;
     expect(brand[80]).toBe(PALETTE.accent);
   });

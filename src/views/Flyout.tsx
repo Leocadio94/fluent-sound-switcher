@@ -85,7 +85,7 @@ const useStyles = makeStyles({
       outlineOffset: "-2px",
     },
   },
-  muteActive: { color: tokens.colorPaletteRedForeground1 },
+  muteIconActive: { color: tokens.colorPaletteRedForeground1 },
   muteIcon: { fontSize: "18px", flexShrink: 0 },
   muteLabel: { flexGrow: 1, fontSize: tokens.fontSizeBase300 },
   footer: {
@@ -262,11 +262,13 @@ export default function Flyout({
             type="button"
             data-nav=""
             aria-pressed={muted}
-            className={mergeClasses(styles.muteButton, muted && styles.muteActive)}
+            className={styles.muteButton}
             onClick={() => toggleMute()}
           >
             {muted ? (
-              <MicProhibitedFilled className={styles.muteIcon} />
+              <MicProhibitedFilled
+                className={mergeClasses(styles.muteIcon, styles.muteIconActive)}
+              />
             ) : (
               <MicRegular className={styles.muteIcon} />
             )}

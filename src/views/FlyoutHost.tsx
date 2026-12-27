@@ -15,7 +15,7 @@ export default function FlyoutHost() {
   const [view, setView] = useState<FlyoutView>({
     kind: "devices",
     opened: 0,
-    width: 300,
+    width: 360,
     flush: false,
   });
   const { opened, width, flush } = view;

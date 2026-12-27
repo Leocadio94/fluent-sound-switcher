@@ -4,6 +4,7 @@ import {
   MenuItem,
   MenuList,
   makeStyles,
+  menuItemClassNames,
   mergeClasses,
   tokens,
 } from "@fluentui/react-components";
@@ -41,7 +42,11 @@ const useStyles = makeStyles({
     borderRadius: 0,
   },
   // Fluent caps an item at 290 px, short of the window's own width.
-  item: { maxWidth: "none" },
+  item: {
+    maxWidth: "none",
+    // Windows 11 menus do not tint the icon under the pointer; Fluent web does.
+    ":hover": { [`& .${menuItemClassNames.icon}`]: { color: "inherit" } },
+  },
   // Over Acrylic the entries carry no fill of their own, like the device list;
   // only the hover and keyboard focus draw one.
   itemFlush: {
