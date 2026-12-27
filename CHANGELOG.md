@@ -4,6 +4,18 @@ All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 the project follows phased iterations (see `README.md`).
 
+## [Unreleased]
+
+### Changed
+
+- **Cor de destaque mais legível.** Botões, interruptores, barras de volume, ícones e
+  links usam o mesmo tom que o Windows 11 usa em cada tema (mais claro no escuro, mais
+  escuro no claro) e passam para outro tom quando o contraste não basta.
+- A troca rápida da bandeja ficou mais larga e corta menos o nome dos aparelhos.
+- Com o microfone mudo, só o ícone do botão na troca rápida fica vermelho, não o texto.
+- No menu de clique direito, o ícone do item sob o mouse não muda mais de cor, como nos
+  menus do Windows 11.
+
 ## [0.10.0] - 2026-12-22
 
 ### Added

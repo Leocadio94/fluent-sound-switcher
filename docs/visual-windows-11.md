@@ -29,6 +29,25 @@ O banner usa a hierarquia de uma notificação do Windows: nome do aparelho em
 14 px semibold e, embaixo, a legenda em 12 px, em frase normal. O rótulo em
 caixa alta de 10 px foi removido.
 
+## Cor de destaque
+
+O Fluent web tira os tons da rampa da marca por posição, sem olhar o contraste. Com um
+destaque escuro, o preenchimento no tema escuro ficava em 3:1 e o texto não passava.
+`theme/readableAccent.ts` troca esses tokens pelo mapa do WinUI:
+
+| | Preenchimento e ícone (mínimo 3:1) | Texto e link (mínimo 4,5:1) |
+|---|---|---|
+| Escuro | Light 2, depois Light 3 e branco | Light 3, depois branco |
+| Claro | Dark 1, depois Dark 2, Dark 3 e preto | Dark 2, depois Dark 3 e preto |
+
+- O contraste vale sobre as duas superfícies onde a cor aparece: a neutra e o fundo do
+  aparelho em uso (`colorBrandBackground2`).
+- O texto sobre o botão é preto no escuro e branco no claro, como no WinUI. O botão usa
+  o primeiro tom da coluna de preenchimento que dá 4,5:1 com esse texto.
+- Hover e pressionado se afastam do fundo. O WinUI faz o contrário (opacidade de 90% e
+  80%), mas isso deixava o texto branco do botão pressionado em 3,9:1.
+- Sem a cor do Windows, vale a paleta azul do Fluent, sem nada disso.
+
 ## Volume na tela
 
 A barra usa os tokens do `Slider` do Fluent: trilho `colorNeutralStrokeAccessible`

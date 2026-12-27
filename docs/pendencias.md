@@ -9,19 +9,9 @@ que não entrou no CHANGELOG como fases.
 
 Feito: **A** (favoritos estáveis, 0.7.1), a parte do **C** que cobre o volume na
 tela e o banner no estilo do Windows 11, a fonte Segoe UI Variable e a animação
-de saída (0.8.0).
+de saída (0.8.0), o **B** (contraste da cor de destaque) e o **D** (flyout e menu da
+bandeja mais próximos do nativo).
 
-- **D, flyout e menu da bandeja mais próximos do nativo.** Feito: pílula de
-  seleção, cabeçalhos de seção com o atalho, teclado e a largura do menu de
-  clique direito (`MENU_WIDTH`, 320 px). Falta: o flyout de troca rápida tem 300
-  px (`WIDTH` em `flyout.rs`) e ainda corta o nome de alguns aparelhos, como
-  "Headset Wireless (Harmony WHG…"; e o botão de mutar o microfone virar item de
-  menu Fluent.
-- **B, contraste do accent.** Hoje o Fluent web usa `brand[100]`/`brand[70]` e um
-  accent escuro perde contraste (ícone e texto). Mapear como o WinUI (escuro:
-  Light2 no preenchimento e Light3 no texto; claro: Dark1 e Dark2), com uma guarda
-  `pickReadable` de 3:1 para ícone e 4,5:1 para texto, e testes. A nota "stop 80
-  fixo" do `CLAUDE.md` deixa de valer quando isso entrar.
 - **E, janela principal.** A Mica já entrou (`janela-material.md`). Falta: cards
   (`colorNeutralCardBackground`) por seção da lista, pílula de seleção no
   `DeviceRow`, ações que aparecem no hover e `Collapse` animado no painel de
@@ -33,8 +23,6 @@ de saída (0.8.0).
 
 ## Menus da bandeja
 
-- **Ícone do item sob o mouse.** O `MenuItem` do Fluent web tinge o ícone com a cor
-  de destaque e o preenche; o menu do Windows 11 não faz isso.
 - **Saída com Acrílico** continua instantânea de propósito (`janela-material.md`),
   enquanto a entrada tem a animação do sistema. Se incomodar, avaliar.
 - **Abertura sem resposta da página.** Em uma sessão de teste a página não devolveu a
@@ -89,6 +77,8 @@ O que ficou de fora do PR 37, por ser raro ou pequeno:
 
 Nada disto foi visto renderizado por quem escreveu o código.
 
+- **Cor de destaque nova**, com a sua cor do Windows, em claro e escuro: botões,
+  interruptores, barra de volume, pílula do aparelho em uso e links.
 - **Favorito do dongle USB** trocando de porta: a reconciliação por nome foi
   testada com a lista, não com o dongle.
 - **Segurar o atalho de volume**: os tempos são palpite (`HOLD_DELAY` 400 ms,
@@ -102,7 +92,7 @@ Nada disto foi visto renderizado por quem escreveu o código.
     medida certa precisa ser feita no aparelho);
   - os itens do menu não têm fundo próprio, só no hover e no foco;
   - setas, Home/End, Enter e Esc na troca rápida, com e sem o slider de volume;
-  - o rodapé cabe nos 300 px, e os atalhos ao lado de "Saída", "Entrada" e do
+  - o rodapé cabe nos 360 px, e os atalhos ao lado de "Saída", "Entrada" e do
     mutar não quebram a linha com atalhos longos;
   - a pílula do aparelho em uso, na lista e na troca rápida.
 - **Abrir a troca rápida e o menu em um monitor com outra escala** (125%, 150%): a
