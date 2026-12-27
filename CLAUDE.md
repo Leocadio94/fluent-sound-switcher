@@ -402,9 +402,10 @@ cargo test --manifest-path src-tauri/Cargo.toml
   new code that changes a mic endpoint in `mute::begin_change`.
 - **Locking the PC** (`micMuteOnLock`, `mute::mute_on_lock`) mutes in Windows even
   during a Teams meeting: injected keys do not reach Teams from a locked session.
-  Unlocking must never reopen the mic. The mute sound (`micMuteSound`) follows the
-  *shown* state in `mute::update_mic`; code that only *reads* the state (startup,
-  resume, device change) goes through `swap_mic`, or it plays for nothing.
+  Unlocking must never reopen the mic, and while locked nothing may
+  (`mute::is_held`): any new code that opens it has to check that. The mute sound
+  (`micMuteSound`) follows the *shown* state in `mute::update_mic`; code that only
+  *reads* the state goes through `learn_windows`, or it plays for nothing.
 - **The flyout window lives suspended between opens and never sees a setting
   or favorite changed in the main window.** Whatever it reads from the config
   must reload on the `flyout-opened` event (`useFavorites`; `usePersistedConfig`

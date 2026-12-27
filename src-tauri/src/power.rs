@@ -94,11 +94,12 @@ mod imp {
         // SAFETY: `watch` leaked a live `Box<AppHandle>` into `data`.
         let app = &*(data as *const AppHandle);
         if is_resume_message(msg, wparam.0) {
+            if msg == WM_WTSSESSION_CHANGE {
+                crate::mute::release_hold();
+            }
             schedule(app, true);
         } else if is_lock_message(msg, wparam.0) {
-            // Off this thread: the mute talks to COM and waits on this very loop.
-            let app = app.clone();
-            tauri::async_runtime::spawn_blocking(move || crate::mute::mute_on_lock(&app));
+            crate::mute::mute_on_lock(app);
         } else if msg == WM_DISPLAYCHANGE {
             // Resolution or monitor topology changed — the aux windows may now
             // sit on the wrong screen. Re-anchor them, but do not force the

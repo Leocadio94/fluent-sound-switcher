@@ -42,6 +42,28 @@ pub fn begin_change() -> ChangeGuard {
     ChangeGuard
 }
 
+/// The PC is locked and that muted the microphone: nothing may open it until the
+/// session is unlocked or the user asks for it.
+static HELD: AtomicBool = AtomicBool::new(false);
+
+/// A lock muted the microphone since [`take_lock_mute`] was last asked.
+static LOCK_MUTED: AtomicBool = AtomicBool::new(false);
+
+/// Whether the mute of a locked PC is in force.
+pub fn is_held() -> bool {
+    HELD.load(Ordering::SeqCst)
+}
+
+/// Ends the mute's hold without opening the microphone.
+pub fn release_hold() {
+    HELD.store(false, Ordering::SeqCst);
+}
+
+/// Whether a lock muted the microphone since the last call.
+pub fn take_lock_mute() -> bool {
+    LOCK_MUTED.swap(false, Ordering::SeqCst)
+}
+
 /// What a press of the mute shortcut acts on.
 #[derive(Debug, PartialEq)]
 enum Press {
@@ -109,10 +131,14 @@ fn swap_mic(app: &AppHandle, change: impl FnOnce(&mut MicState)) -> (MicState, M
 /// Returns whether what is shown changed.
 fn update_mic(app: &AppHandle, change: impl FnOnce(&mut MicState)) -> bool {
     let (before, after) = swap_mic(app, change);
+    play_change(app, before, after);
+    visible_part(before) != visible_part(after)
+}
+
+fn play_change(app: &AppHandle, before: MicState, after: MicState) {
     if before.shown() != after.shown() {
         crate::notify::mic_mute_changed(app, after.shown());
     }
-    visible_part(before) != visible_part(after)
 }
 
 /// Stores the Windows mute and always propagates, even when nothing changed.
@@ -121,7 +147,8 @@ pub fn apply_windows(app: &AppHandle, muted: bool) {
     publish_mic(app);
 }
 
-/// Stores a Windows mute that was only read, propagating it if it shows.
+/// Stores the Windows mute read right after the user changed a device's mute,
+/// propagating it if it shows.
 pub fn observe_windows(app: &AppHandle, muted: bool) {
     if !muted {
         // Someone else opened the mic; the extra ones must not stay behind.
@@ -138,9 +165,31 @@ pub fn follow_windows(app: &AppHandle) {
     let Ok(muted) = crate::audio::is_mic_muted() else {
         return;
     };
-    if is_settled(app, known) {
-        observe_windows(app, muted);
+    if !is_settled(app, known) {
+        return;
     }
+    let (before, after) = learn_windows(app, muted);
+    if visible_part(before) != visible_part(after) {
+        publish_mic(app);
+    }
+}
+
+/// Stores a Windows mute that was only read. Silent: it may be another device's
+/// state rather than somebody muting. While the PC is locked, an open microphone
+/// (a new default, usually) is muted instead of learned.
+fn learn_windows(app: &AppHandle, muted: bool) -> (MicState, MicState) {
+    if !muted && is_held() {
+        let state = mic_state(app);
+        log::info!("the default mic is open on a locked PC; muting it");
+        if let Err(e) = set_windows(app, true) {
+            log::error!("could not mute the new default mic: {e}");
+        }
+        return (state, mic_state(app));
+    }
+    if !muted {
+        reopen_teams_mics(app);
+    }
+    swap_mic(app, |mic| mic.windows = muted)
 }
 
 /// Whether nothing of ours touched the mute since `known` was read. Only valid
@@ -166,7 +215,12 @@ pub fn was_opened_elsewhere(app: &AppHandle) -> bool {
 
 /// Stores the mute of the Teams meeting, `None` when there is no meeting.
 pub fn set_teams(app: &AppHandle, teams: Option<bool>) {
-    if update_mic(app, |mic| mic.teams = teams) {
+    let (before, after) = swap_mic(app, |mic| mic.teams = teams);
+    // A meeting that starts or ends changes what is shown, but nobody muted.
+    if before.teams.is_some() && after.teams.is_some() {
+        play_change(app, before, after);
+    }
+    if visible_part(before) != visible_part(after) {
         publish_mic(app);
     }
 }
@@ -216,6 +270,7 @@ pub fn apply_output(app: &AppHandle, muted: bool) {
 /// The one entry point for the hotkey, the tray, the gamepad and the UI, so
 /// they cannot disagree about the scope.
 pub fn toggle_mic(app: &AppHandle) -> windows::core::Result<bool> {
+    release_hold();
     match press_target(mic_state(app), crate::config::mic_mute_call_shortcut(app)) {
         Press::Teams => {
             // Best effort: without a default mic, Teams can still be muted.
@@ -270,12 +325,18 @@ pub fn mute_on_lock(app: &AppHandle) {
     if !crate::config::mic_mute_on_lock(app) {
         return;
     }
-    // A press still being applied could open the microphone after this.
-    crate::callmute::retarget(true);
-    match set_windows(app, true) {
-        Ok(()) => log::info!("PC locked; microphone muted"),
-        Err(e) => log::error!("could not mute the microphone on lock: {e}"),
-    }
+    // Before leaving this thread, so an unlock right after cannot be overtaken.
+    HELD.store(true, Ordering::SeqCst);
+    LOCK_MUTED.store(true, Ordering::SeqCst);
+    // The mute talks to COM and waits on the main thread, which is the caller's.
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::callmute::retarget(true);
+        match set_windows(&app, true) {
+            Ok(()) => log::info!("PC locked; microphone muted"),
+            Err(e) => log::error!("could not mute the microphone on lock: {e}"),
+        }
+    });
 }
 
 /// Teams can be pinned to a microphone that is not the default one. Remembers
@@ -325,7 +386,7 @@ pub fn sync_arrived_mic(app: &AppHandle, device_id: &str) {
         return;
     }
     // Not `current`: a mute that lives in Teams must not stick to the endpoint.
-    let muted = mic_state(app).windows;
+    let muted = mic_state(app).windows || is_held();
     match crate::audio::set_capture_mute(device_id, muted) {
         Ok(true) => {
             log::info!("set the microphone that just arrived to muted={muted} ({device_id})")
@@ -347,12 +408,7 @@ pub fn toggle_output(app: &AppHandle) {
 pub fn refresh(app: &AppHandle) {
     match crate::audio::is_mic_muted() {
         Ok(muted) => {
-            if !muted {
-                reopen_teams_mics(app);
-            }
-            // Silent: at startup, on resume or after a device change nobody
-            // muted anything, we only learned the state.
-            swap_mic(app, |mic| mic.windows = muted);
+            learn_windows(app, muted);
             publish_mic(app);
         }
         Err(e) => log::error!("could not read the mic mute state: {e}"),

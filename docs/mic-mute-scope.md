@@ -86,17 +86,21 @@ e a bandeja mostra que está mudo.
 - **Sempre no Windows, mesmo em reunião do Teams.** Com a sessão bloqueada, o
   Win+Alt+K não chega ao Teams. O mudo cobre o escopo de sempre mais o microfone que
   o Teams estiver usando, e o próximo toque no atalho abre os dois lados.
-- **Toque ainda em andamento:** se o PC for bloqueado enquanto o app abre o microfone
-  do Teams, o alvo passa a ser mudo (`callmute::retarget`).
-- **Limite:** sem "Mutar todos os microfones", só o padrão é mutado. Se ele for
-  desconectado com o PC bloqueado, o microfone que virar padrão fica como estava.
+- **Vale enquanto o PC estiver bloqueado** (`mute::is_held`), não só no instante do
+  bloqueio. Um microfone que vira padrão ou chega nesse tempo é mutado, e um toque que
+  ainda estava sendo aplicado não abre mais nada (`callmute::step_for`). Termina ao
+  desbloquear ou com um toque da pessoa, por exemplo pelo controle.
+- **Reunião que some e volta:** o app não toma o mudo do bloqueio por um dos seus
+  (`may_return` em `teams.rs`) e não o desfaz.
+- **Limite:** sem "Mutar todos os microfones", só o padrão e o do Teams são mutados.
 
 ## Som ao mutar e desmutar
 
 `micMuteSound` (desligado por padrão). Toca quando o estado **mostrado** muda
 (`mute::update_mic`), não quando o atalho é apertado: em reunião, o som sai só depois
-que o Teams confirma, e vale também para o botão do Teams. Ler o estado ao iniciar, ao
-voltar da suspensão ou ao trocar de microfone não toca nada (`mute::refresh`).
+que o Teams confirma, e vale também para o botão do Teams. Só *ler* o estado não toca
+nada (`mute::learn_windows`): iniciar o app, voltar da suspensão, trocar de microfone
+ou mutar pelo Windows. Entrar em uma reunião e sair dela também não.
 
 ## Alternativas descartadas
 

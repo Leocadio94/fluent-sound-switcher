@@ -89,7 +89,8 @@ Nada disto foi visto renderizado por quem escreveu o código.
 - **Som e mudo ao bloquear o PC** (Configurações → Mudo):
   - o volume e o timbre dos dois sons, e se dá para distinguir um do outro;
   - Win+L com o microfone aberto: volta mudo, na bandeja e no indicador;
-  - o mesmo em uma reunião do Teams, e o atalho depois de desbloquear abre os dois
+  - com o PC bloqueado, desligar o headset: o microfone que virar padrão fica mudo;
+  - Win+L em uma reunião do Teams, e o atalho depois de desbloquear abre os dois
     lados com um toque.
 - **Screenshots da documentação**: a aba "Indicador" virou "Mudo", e as imagens das
   Configurações ainda mostram o nome antigo.

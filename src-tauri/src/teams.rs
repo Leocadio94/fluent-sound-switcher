@@ -276,10 +276,11 @@ fn run(app: AppHandle) {
         // Before dropping the Teams state, so the mic never shows as open. A
         // pending press already knows what it wants.
         if mutes_teams && left_muted(meeting, state) && !crate::callmute::is_busy() {
+            // A mute that was already there is not ours to lift later.
+            may_return = !crate::mute::mic_state(&app).windows;
             if let Err(e) = crate::mute::set_windows(&app, true) {
                 log::error!("could not keep the mic muted after the meeting: {e}");
             }
-            may_return = true;
         }
         if state != meeting {
             crate::mute::set_teams(&app, state);
@@ -305,6 +306,9 @@ fn run(app: AppHandle) {
         {
             crate::mute::follow_windows(&app);
             windows_checked = Some(Instant::now());
+        }
+        if crate::mute::take_lock_mute() {
+            may_return = false;
         }
         if joined && mutes_teams && crate::mute::mic_state(&app).windows {
             // After a false end the mute is ours, so Teams has the last word.
