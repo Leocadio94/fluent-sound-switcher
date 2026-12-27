@@ -89,6 +89,13 @@ impl Queue {
         idle
     }
 
+    /// Changes the pending target, if there is one.
+    fn retarget(&mut self, muted: bool) {
+        if let Some(target) = &mut self.target {
+            *target = muted;
+        }
+    }
+
     /// Ends the work on `done`, unless the target changed in the meantime.
     fn finish(&mut self, done: bool) -> bool {
         let settled = self.target == Some(done);
@@ -117,6 +124,11 @@ pub fn hand_over(app: &AppHandle, muted: bool) {
     if lock(&QUEUE).hand_over(muted) {
         start_worker(app);
     }
+}
+
+/// Makes a change still being applied end on `muted`. Does nothing without one.
+pub fn retarget(muted: bool) {
+    lock(&QUEUE).retarget(muted);
 }
 
 /// Whether a change is still being applied.
@@ -326,6 +338,13 @@ mod tests {
     }
 
     #[test]
+    fn retargeting_without_pending_work_starts_none() {
+        let mut queue = Queue::default();
+        queue.retarget(true);
+        assert_eq!(queue.target(), None);
+    }
+
+    #[test]
     fn every_key_pressed_is_released_in_reverse_order() {
         let (down, up) = CHORD.split_at(CHORD.len() / 2);
         assert!(down.iter().all(|&(_, release)| !release));
@@ -439,6 +458,21 @@ mod tests {
         });
         work(&queue, &mic);
         assert!(mic.state().windows);
+        assert_eq!(lock(&queue).target(), None);
+    }
+
+    #[test]
+    fn locking_during_an_open_ends_muted() {
+        let queue = pressed(true);
+        let mut mic = FakeMic::new(state(false, Some(true)));
+        // The PC is locked while Teams opens; from then on no chord gets there.
+        mic.teams = Box::new(|s, muted| {
+            lock(&queue).retarget(true);
+            s.set(state(true, Some(false)));
+            !muted
+        });
+        work(&queue, &mic);
+        assert_eq!(mic.state(), state(true, Some(false)));
         assert_eq!(lock(&queue).target(), None);
     }
 

@@ -327,6 +327,22 @@ pub fn mic_mute_call_shortcut(app: &AppHandle) -> bool {
         .unwrap_or(false)
 }
 
+/// Whether muting and unmuting the microphone plays a sound.
+pub fn mic_mute_sound(app: &AppHandle) -> bool {
+    read(app)
+        .get("micMuteSound")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+}
+
+/// Whether locking the PC mutes the microphone.
+pub fn mic_mute_on_lock(app: &AppHandle) -> bool {
+    read(app)
+        .get("micMuteOnLock")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+}
+
 /// Whether to show the second tray icon reflecting the current output device.
 pub fn show_device_icon(app: &AppHandle) -> bool {
     read(app)

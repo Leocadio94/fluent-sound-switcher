@@ -96,13 +96,23 @@ fn visible_part(mic: MicState) -> (bool, bool) {
     (mic.shown(), mic.teams.is_some())
 }
 
-/// Changes the microphone state, returning whether what is shown changed.
-fn update_mic(app: &AppHandle, change: impl FnOnce(&mut MicState)) -> bool {
+/// Changes the microphone state, returning it before and after.
+fn swap_mic(app: &AppHandle, change: impl FnOnce(&mut MicState)) -> (MicState, MicState) {
     let state = app.state::<MuteState>();
     let mut mic = lock(&state.mic);
-    let before = visible_part(*mic);
+    let before = *mic;
     change(&mut mic);
-    visible_part(*mic) != before
+    (before, *mic)
+}
+
+/// [`swap_mic`] for a mute or unmute that just happened, so it has a sound.
+/// Returns whether what is shown changed.
+fn update_mic(app: &AppHandle, change: impl FnOnce(&mut MicState)) -> bool {
+    let (before, after) = swap_mic(app, change);
+    if before.shown() != after.shown() {
+        crate::notify::mic_mute_changed(app, after.shown());
+    }
+    visible_part(before) != visible_part(after)
 }
 
 /// Stores the Windows mute and always propagates, even when nothing changed.
@@ -233,7 +243,7 @@ pub fn toggle_mic(app: &AppHandle) -> windows::core::Result<bool> {
     Ok(muted)
 }
 
-/// Sets the Windows mute on behalf of a Teams meeting: the usual scope, plus the
+/// Sets the Windows mute with a Teams meeting in mind: the usual scope, plus the
 /// microphone Teams is really using.
 pub fn set_windows(app: &AppHandle, muted: bool) -> windows::core::Result<()> {
     let _change = begin_change();
@@ -249,6 +259,23 @@ pub fn set_windows(app: &AppHandle, muted: bool) -> windows::core::Result<()> {
     }
     apply_windows(app, muted);
     Ok(())
+}
+
+/// Mutes the microphone because the PC was locked, if the user asked for that.
+/// Unlocking leaves it muted.
+///
+/// Always in Windows, even during a Teams meeting: Win+Alt+K does not reach Teams
+/// from a locked session.
+pub fn mute_on_lock(app: &AppHandle) {
+    if !crate::config::mic_mute_on_lock(app) {
+        return;
+    }
+    // A press still being applied could open the microphone after this.
+    crate::callmute::retarget(true);
+    match set_windows(app, true) {
+        Ok(()) => log::info!("PC locked; microphone muted"),
+        Err(e) => log::error!("could not mute the microphone on lock: {e}"),
+    }
 }
 
 /// Teams can be pinned to a microphone that is not the default one. Remembers
@@ -323,7 +350,10 @@ pub fn refresh(app: &AppHandle) {
             if !muted {
                 reopen_teams_mics(app);
             }
-            apply_windows(app, muted);
+            // Silent: at startup, on resume or after a device change nobody
+            // muted anything, we only learned the state.
+            swap_mic(app, |mic| mic.windows = muted);
+            publish_mic(app);
         }
         Err(e) => log::error!("could not read the mic mute state: {e}"),
     }

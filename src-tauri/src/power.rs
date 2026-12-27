@@ -13,6 +13,9 @@
 //! It also re-anchors the windows on `WM_DISPLAYCHANGE`, since waking often
 //! restores a different resolution or monitor layout than the windows were
 //! placed on.
+//!
+//! Locking the session is the one event here that is not about recovery: it can
+//! mute the microphone, see `mute::mute_on_lock`.
 
 #[cfg(windows)]
 mod imp {
@@ -28,7 +31,7 @@ mod imp {
     use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
     use windows::Win32::UI::WindowsAndMessaging::{
         PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, WM_DISPLAYCHANGE, WM_POWERBROADCAST,
-        WM_WTSSESSION_CHANGE, WTS_SESSION_UNLOCK,
+        WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
     };
 
     /// The app's main window is top-level and never destroyed (closing it hides
@@ -75,7 +78,7 @@ mod imp {
             // last for the process — the main window is never destroyed, so there
             // is nothing to tear down on exit.
             if let Err(e) = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION) {
-                log::warn!("could not register for session unlock notifications: {e}");
+                log::warn!("could not register for session lock/unlock notifications: {e}");
             }
         }
     }
@@ -92,6 +95,10 @@ mod imp {
         let app = &*(data as *const AppHandle);
         if is_resume_message(msg, wparam.0) {
             schedule(app, true);
+        } else if is_lock_message(msg, wparam.0) {
+            // Off this thread: the mute talks to COM and waits on this very loop.
+            let app = app.clone();
+            tauri::async_runtime::spawn_blocking(move || crate::mute::mute_on_lock(&app));
         } else if msg == WM_DISPLAYCHANGE {
             // Resolution or monitor topology changed — the aux windows may now
             // sit on the wrong screen. Re-anchor them, but do not force the
@@ -109,6 +116,10 @@ mod imp {
             WM_WTSSESSION_CHANGE => event == WTS_SESSION_UNLOCK,
             _ => false,
         }
+    }
+
+    fn is_lock_message(msg: u32, wparam: usize) -> bool {
+        msg == WM_WTSSESSION_CHANGE && wparam as u32 == WTS_SESSION_LOCK
     }
 
     /// Per-trigger newest-recovery id, so a burst of the same kind collapses.
@@ -177,7 +188,7 @@ mod imp {
     #[cfg(test)]
     mod tests {
         use super::*;
-        use windows::Win32::UI::WindowsAndMessaging::{PBT_APMSUSPEND, WTS_SESSION_LOCK};
+        use windows::Win32::UI::WindowsAndMessaging::PBT_APMSUSPEND;
 
         #[test]
         fn detects_resume_but_not_suspend() {
@@ -196,13 +207,26 @@ mod imp {
         }
 
         #[test]
-        fn detects_unlock_but_not_lock() {
+        fn tells_lock_and_unlock_apart() {
             assert!(is_resume_message(
                 WM_WTSSESSION_CHANGE,
                 WTS_SESSION_UNLOCK as usize
             ));
             assert!(!is_resume_message(
                 WM_WTSSESSION_CHANGE,
+                WTS_SESSION_LOCK as usize
+            ));
+            assert!(is_lock_message(
+                WM_WTSSESSION_CHANGE,
+                WTS_SESSION_LOCK as usize
+            ));
+            assert!(!is_lock_message(
+                WM_WTSSESSION_CHANGE,
+                WTS_SESSION_UNLOCK as usize
+            ));
+            // Same number, another message.
+            assert!(!is_lock_message(
+                WM_POWERBROADCAST,
                 WTS_SESSION_LOCK as usize
             ));
         }
