@@ -77,6 +77,27 @@ o Win+Alt+K não é enviado. O porquê está na
 | Teams em inglês | "Mute mic" e "Unmute mic", entendidos |
 | Entrar com o Windows mudo e o Teams aberto | o Windows voltou a mudo em 0,12 s; o Teams ficou mudo |
 
+## Mutar ao bloquear o PC
+
+`micMuteOnLock` (desligado por padrão). O `power.rs` recebe o bloqueio da sessão e
+chama `mute::mute_on_lock`. Desbloquear não abre o microfone: ele nunca abre sozinho,
+e a bandeja mostra que está mudo.
+
+- **Sempre no Windows, mesmo em reunião do Teams.** Com a sessão bloqueada, o
+  Win+Alt+K não chega ao Teams. O mudo cobre o escopo de sempre mais o microfone que
+  o Teams estiver usando, e o próximo toque no atalho abre os dois lados.
+- **Toque ainda em andamento:** se o PC for bloqueado enquanto o app abre o microfone
+  do Teams, o alvo passa a ser mudo (`callmute::retarget`).
+- **Limite:** sem "Mutar todos os microfones", só o padrão é mutado. Se ele for
+  desconectado com o PC bloqueado, o microfone que virar padrão fica como estava.
+
+## Som ao mutar e desmutar
+
+`micMuteSound` (desligado por padrão). Toca quando o estado **mostrado** muda
+(`mute::update_mic`), não quando o atalho é apertado: em reunião, o som sai só depois
+que o Teams confirma, e vale também para o botão do Teams. Ler o estado ao iniciar, ao
+voltar da suspensão ou ao trocar de microfone não toca nada (`mute::refresh`).
+
 ## Alternativas descartadas
 
 - **Mudo por app** (`IAudioSessionManager2`, `ISimpleAudioVolume::SetMute` nas

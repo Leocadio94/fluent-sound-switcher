@@ -49,12 +49,9 @@ ordem é a sugestão de por onde começar.
 - **Segurar para falar:** com o microfone mudo, segurar o atalho abre e soltar muta
   de novo (ou o inverso). Em reunião do Teams esbarra no Win+Alt+K, que só pode sair
   com as teclas soltas (`callmute.rs`): precisa de outro desenho ali.
-- **Som ao mutar e desmutar.** Hoje só a troca de dispositivo tem som
-  (`notify.rs`).
 - **Fone Bluetooth que reconecta não vira o padrão.** Devolver o dispositivo
   anterior quando quem trocou foi o Windows, não a pessoa.
-- **Mutar ao bloquear o PC** e, opcionalmente, **iniciar mudo**. O `power.rs` já
-  recebe os eventos de sessão.
+- **Iniciar mudo.** O mudo ao bloquear o PC já existe.
 - **Indicador fora das capturas de tela**, para não aparecer ao compartilhar, e um
   estilo discreto, só um ponto.
 - **Trocar para o headset quando a reunião do Teams começar.** A detecção já existe
@@ -89,6 +86,13 @@ O que ficou de fora do PR 37, por ser raro ou pequeno:
 
 Nada disto foi visto renderizado por quem escreveu o código.
 
+- **Som e mudo ao bloquear o PC** (Configurações → Mudo):
+  - o volume e o timbre dos dois sons, e se dá para distinguir um do outro;
+  - Win+L com o microfone aberto: volta mudo, na bandeja e no indicador;
+  - o mesmo em uma reunião do Teams, e o atalho depois de desbloquear abre os dois
+    lados com um toque.
+- **Screenshots da documentação**: a aba "Indicador" virou "Mudo", e as imagens das
+  Configurações ainda mostram o nome antigo.
 - **Favorito do dongle USB** trocando de porta: a reconciliação por nome foi
   testada com a lista, não com o dongle.
 - **Segurar o atalho de volume**: os tempos são palpite (`HOLD_DELAY` 400 ms,
