@@ -35,7 +35,7 @@ O Fluent web tira os tons da rampa da marca por posição, sem olhar o contraste
 destaque escuro, o preenchimento no tema escuro ficava em 3:1 e o texto não passava.
 `theme/readableAccent.ts` troca esses tokens pelo mapa do WinUI:
 
-| | Preenchimento e ícone (mínimo 3:1) | Texto e link (mínimo 4,5:1) |
+| | Preenchimento e pílula (mínimo 3:1) | Texto, link e ícone (mínimo 4,5:1) |
 |---|---|---|
 | Escuro | Light 2, depois Light 3 e branco | Light 3, depois branco |
 | Claro | Dark 1, depois Dark 2, Dark 3 e preto | Dark 2, depois Dark 3 e preto |
@@ -50,8 +50,10 @@ destaque escuro, o preenchimento no tema escuro ficava em 3:1 e o texto não pas
 
 ## Volume na tela
 
-A barra usa os tokens do `Slider` do Fluent: trilho `colorNeutralStrokeAccessible`
-e preenchimento `colorCompoundBrandBackground`. Mudo atenua a barra inteira em
+O preenchimento é `colorCompoundBrandBackground`, como no `Slider` do Fluent. O trilho é
+`colorNeutralStroke1`, aqui e nos sliders da lista: o do Fluent
+(`colorNeutralStrokeAccessible`) fica quase igual ao preenchimento (1,01:1 com um destaque
+cinza no escuro), e sem o polegar do slider não dava para ler o nível. Mudo atenua a barra inteira em
 vez de trocar a cor, porque qualquer cinza fixo fica perto do trilho em um dos
 dois temas.
 

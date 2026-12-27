@@ -11,6 +11,8 @@ the project follows phased iterations (see `README.md`).
 - **Cor de destaque mais legível.** Botões, interruptores, barras de volume, ícones e
   links usam o mesmo tom que o Windows 11 usa em cada tema (mais claro no escuro, mais
   escuro no claro) e passam para outro tom quando o contraste não basta.
+- Nas barras de volume, a parte vazia ficou mais discreta e não se confunde mais com a
+  preenchida.
 - A troca rápida da bandeja ficou mais larga e corta menos o nome dos aparelhos.
 - Com o microfone mudo, só o ícone do botão na troca rápida fica vermelho, não o texto.
 - No menu de clique direito, o ícone do item sob o mouse não muda mais de cor, como nos

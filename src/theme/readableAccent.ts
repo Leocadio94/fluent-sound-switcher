@@ -10,7 +10,6 @@ export const TEXT_CONTRAST = 4.5;
 const WHITE = "#ffffff";
 const BLACK = "#000000";
 
-/** How far each state moves away from the surface, so it never loses contrast. */
 const HOVER_STEP = 0.1;
 const PRESSED_STEP = 0.2;
 
@@ -47,8 +46,12 @@ export function pickReadable(
   );
 }
 
-function step(color: string, towards: string, amount: number): string {
-  const [from, to] = [parseHex(color), parseHex(towards)];
+/** Moves a state away from the surface, so that it never loses contrast. */
+function step(color: string, isDark: boolean, amount: number): string {
+  const [away, back] = isDark ? [WHITE, BLACK] : [BLACK, WHITE];
+  // Already at the end of the scale: moving back is the only visible change.
+  const target = contrast(color, away) < 1.1 ? back : away;
+  const [from, to] = [parseHex(color), parseHex(target)];
   return from && to ? toHex(mix(from, to, amount)) : color;
 }
 
@@ -83,16 +86,15 @@ export function readableAccent(
     TEXT_CONTRAST,
   );
 
-  const away = isDark ? WHITE : BLACK;
-  const fillHover = step(fill, away, HOVER_STEP);
-  const fillPressed = step(fill, away, PRESSED_STEP);
-  const textHover = step(text, away, HOVER_STEP);
-  const textPressed = step(text, away, PRESSED_STEP);
+  const fillHover = step(fill, isDark, HOVER_STEP);
+  const fillPressed = step(fill, isDark, PRESSED_STEP);
+  const textHover = step(text, isDark, HOVER_STEP);
+  const textPressed = step(text, isDark, PRESSED_STEP);
 
   return {
     colorBrandBackground: button,
-    colorBrandBackgroundHover: step(button, away, HOVER_STEP),
-    colorBrandBackgroundPressed: step(button, away, PRESSED_STEP),
+    colorBrandBackgroundHover: step(button, isDark, HOVER_STEP),
+    colorBrandBackgroundPressed: step(button, isDark, PRESSED_STEP),
     colorBrandBackgroundSelected: button,
     colorNeutralForegroundOnBrand: onButton,
     colorCompoundBrandBackground: fill,

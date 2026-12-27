@@ -77,6 +77,8 @@ O que ficou de fora do PR 37, por ser raro ou pequeno:
 
 Nada disto foi visto renderizado por quem escreveu o código.
 
+- **Screenshots da documentação**: `mini-menu` ainda mostra a troca rápida com 300 px e
+  as cores antigas (nos dois idiomas; ver `screenshots.md`).
 - **Cor de destaque nova**, com a sua cor do Windows, em claro e escuro: botões,
   interruptores, barra de volume, pílula do aparelho em uso e links.
 - **Favorito do dongle USB** trocando de porta: a reconciliação por nome foi

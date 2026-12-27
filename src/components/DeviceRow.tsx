@@ -7,6 +7,7 @@ import {
   Tooltip,
   makeStyles,
   mergeClasses,
+  sliderCSSVars,
   tokens,
 } from "@fluentui/react-components";
 import {
@@ -235,7 +236,12 @@ const useStyles = makeStyles({
     },
   },
   muteButtonActive: { color: tokens.colorPaletteRedForeground1 },
-  slider: { flexGrow: 1, minWidth: 0 },
+  slider: {
+    flexGrow: 1,
+    minWidth: 0,
+    // Fluent's own rail is nearly as bright as the accent fill beside it.
+    [sliderCSSVars.sliderRailColorVar]: tokens.colorNeutralStroke1,
+  },
   // Sized and padded to land in the same column as the star above it, so the
   // row has a straight trailing edge.
   level: {

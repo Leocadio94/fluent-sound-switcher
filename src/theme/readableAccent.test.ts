@@ -120,6 +120,20 @@ describe("readableAccent", () => {
             contrast(accent.colorBrandForeground1!, background),
           ).toBeGreaterThanOrEqual(TEXT_CONTRAST);
         }
+        // The empty part of the volume bars, `colorNeutralStroke1`.
+        expect(
+          contrast(
+            accent.colorCompoundBrandBackground!,
+            isDark ? "#666666" : "#d1d1d1",
+          ),
+        ).toBeGreaterThanOrEqual(2.5);
+        expect(
+          new Set([
+            accent.colorBrandBackground,
+            accent.colorBrandBackgroundHover,
+            accent.colorBrandBackgroundPressed,
+          ]).size,
+        ).toBe(3);
         for (const fill of [
           accent.colorBrandBackground!,
           accent.colorBrandBackgroundHover!,

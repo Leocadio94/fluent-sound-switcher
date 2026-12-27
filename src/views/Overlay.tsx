@@ -67,7 +67,7 @@ const useStyles = makeStyles({
     flexGrow: 1,
     height: "4px",
     borderRadius: "999px",
-    backgroundColor: tokens.colorNeutralStrokeAccessible,
+    backgroundColor: tokens.colorNeutralStroke1,
     overflow: "hidden",
   },
   fill: {
