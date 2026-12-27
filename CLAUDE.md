@@ -116,7 +116,8 @@ cargo test --manifest-path src-tauri/Cargo.toml
     transparent/topmost/click-through;
     `auxwin.rs` holds what the three share (monitor resolution, anchoring, the
     click-through extended style, the direct `SetWindowPos(HWND_TOPMOST)` band
-    re-assert); `power.rs` catches resume/session-unlock and re-asserts them;
+    re-assert); `power.rs` catches resume/session-unlock and re-asserts them, and mutes
+    the mic on session lock;
     `shell.rs` keeps the mute overlay immune to "Show desktop" (Win+D).
   - `i18n.rs` — the strings the backend owns (tray menu, notification titles,
     updater messages), keyed off the frontend's `language`.
@@ -399,6 +400,12 @@ cargo test --manifest-path src-tauri/Cargo.toml
   the Windows mute by itself when a call starts with its mic open, so a mute read
   while joining is not the user's choice (`mute::was_opened_elsewhere`). Wrap any
   new code that changes a mic endpoint in `mute::begin_change`.
+- **Locking the PC** (`micMuteOnLock`, `mute::mute_on_lock`) mutes in Windows even
+  during a Teams meeting: injected keys do not reach Teams from a locked session.
+  Unlocking must never reopen the mic, and while locked nothing may
+  (`mute::is_held`): any new code that opens it has to check that. The mute sound
+  (`micMuteSound`) follows the *shown* state in `mute::update_mic`; code that only
+  *reads* the state goes through `learn_windows`, or it plays for nothing.
 - **The flyout window lives suspended between opens and never sees a setting
   or favorite changed in the main window.** Whatever it reads from the config
   must reload on the `flyout-opened` event (`useFavorites`; `usePersistedConfig`

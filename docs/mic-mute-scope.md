@@ -77,6 +77,34 @@ o Win+Alt+K não é enviado. O porquê está na
 | Teams em inglês | "Mute mic" e "Unmute mic", entendidos |
 | Entrar com o Windows mudo e o Teams aberto | o Windows voltou a mudo em 0,12 s; o Teams ficou mudo |
 
+## Mutar ao bloquear o PC
+
+`micMuteOnLock` (desligado por padrão). O `power.rs` recebe o bloqueio da sessão e
+chama `mute::mute_on_lock`. Desbloquear não abre o microfone: ele nunca abre sozinho,
+e a bandeja mostra que está mudo.
+
+- **Sempre no Windows, mesmo em reunião do Teams.** Com a sessão bloqueada, o
+  Win+Alt+K não chega ao Teams. O mudo cobre o escopo de sempre mais o microfone que
+  o Teams estiver usando, e o próximo toque no atalho abre os dois lados.
+- **Vale enquanto o PC estiver bloqueado** (`mute::is_held`), não só no instante do
+  bloqueio. Um microfone que vira padrão nesse tempo é mutado e volta a abrir junto com
+  o próximo desmute. Termina ao desbloquear ou com um toque da pessoa, por exemplo pelo
+  controle.
+- **Toque ainda sendo aplicado no Teams** é cancelado (`callmute::cancel`). Redirecionar
+  para mudo não bastava: com um desbloqueio rápido, o app passaria o mudo para o Teams
+  e reabriria o Windows.
+- **Reunião que some e volta:** o app não toma o mudo do bloqueio por um dos seus
+  (`may_return` em `teams.rs`) e não o desfaz.
+- **Limite:** sem "Mutar todos os microfones", só o padrão e o do Teams são mutados.
+
+## Som ao mutar e desmutar
+
+`micMuteSound` (desligado por padrão). Toca quando o estado **mostrado** muda
+(`mute::update_mic`), não quando o atalho é apertado: em reunião, o som sai só depois
+que o Teams confirma, e vale também para o botão do Teams. Só *ler* o estado não toca
+nada (`mute::learn_windows`): iniciar o app, voltar da suspensão, trocar de microfone
+ou mutar pelo Windows. Entrar em uma reunião e sair dela também não.
+
 ## Alternativas descartadas
 
 - **Mudo por app** (`IAudioSessionManager2`, `ISimpleAudioVolume::SetMute` nas

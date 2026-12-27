@@ -216,6 +216,9 @@ pub fn toggle_device_mute(
     device_id: Option<String>,
     direction: String,
 ) -> Result<bool, String> {
+    if direction == "input" {
+        crate::mute::release_hold();
+    }
     let _change = crate::mute::begin_change();
     let muted = audio::toggle_mute(device_id.as_deref(), &direction).map_err(|e| e.to_string())?;
     // Keep the central state in step when the target was a default endpoint.
@@ -231,6 +234,9 @@ pub fn toggle_device_mute(
         } else {
             crate::mute::apply_output(&app, muted);
         }
+    }
+    if direction == "input" {
+        crate::mute::enforce_hold(&app);
     }
     Ok(muted)
 }

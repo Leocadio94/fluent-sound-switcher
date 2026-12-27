@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 the project follows phased iterations (see `README.md`).
 
+## [Unreleased]
+
+### Added
+
+- **Mutar ao bloquear o PC** (Configurações → Mudo, desligado por padrão): o
+  microfone continua mudo depois de desbloquear, até você abrir.
+- **Som ao mutar e desmutar o microfone** (Configurações → Mudo, desligado por
+  padrão), um para cada sentido. Vale também para o botão do Teams durante a reunião.
+
+### Changed
+
+- A aba "Indicador" das Configurações agora se chama "Mudo".
+
 ## [0.10.0] - 2026-12-22
 
 ### Added

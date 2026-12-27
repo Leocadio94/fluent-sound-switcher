@@ -173,6 +173,8 @@ const FLOATING_ACRYLIC_KEY = "floatingAcrylic";
 const BT_AUTO_DISCONNECT_KEY = "bluetoothAutoDisconnect";
 const MIC_MUTE_ALL_KEY = "micMuteAllDevices";
 const MIC_MUTE_CALL_SHORTCUT_KEY = "micMuteCallShortcut";
+const MIC_MUTE_SOUND_KEY = "micMuteSound";
+const MIC_MUTE_ON_LOCK_KEY = "micMuteOnLock";
 
 const SCHEMA_VERSION_KEY = "schemaVersion";
 
@@ -461,6 +463,28 @@ export async function loadMicMuteCallShortcut(): Promise<boolean> {
 export async function saveMicMuteCallShortcut(value: boolean): Promise<void> {
   const store = await getStore();
   await store.set(MIC_MUTE_CALL_SHORTCUT_KEY, value);
+}
+
+/** Whether muting and unmuting the microphone plays a sound. */
+export async function loadMicMuteSound(): Promise<boolean> {
+  const store = await getStore();
+  return boolOr(await store.get(MIC_MUTE_SOUND_KEY), false);
+}
+
+export async function saveMicMuteSound(value: boolean): Promise<void> {
+  const store = await getStore();
+  await store.set(MIC_MUTE_SOUND_KEY, value);
+}
+
+/** Whether locking the PC mutes the microphone. */
+export async function loadMicMuteOnLock(): Promise<boolean> {
+  const store = await getStore();
+  return boolOr(await store.get(MIC_MUTE_ON_LOCK_KEY), false);
+}
+
+export async function saveMicMuteOnLock(value: boolean): Promise<void> {
+  const store = await getStore();
+  await store.set(MIC_MUTE_ON_LOCK_KEY, value);
 }
 
 export async function loadVolumeOsd(): Promise<VolumeOsd> {
